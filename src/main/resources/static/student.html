@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>学生在线考试系统</title>
+    <style>
+        body { padding: 20px; font-family: 'Microsoft YaHei', sans-serif; background-color: #f0f2f5; margin: 0; }
+        .container { max-width: 1100px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1890ff; padding-bottom: 10px; margin-bottom: 20px; }
+        .header h2 { margin: 0; color: #333; }
+        .tabs { display: flex; border-bottom: 1px solid #e8e8e8; margin-bottom: 20px; }
+        .tab-btn { padding: 12px 24px; font-size: 16px; cursor: pointer; border: none; background: none; outline: none; color: #666; border-bottom: 3px solid transparent; transition: all 0.3s; }
+        .tab-btn.active { color: #1890ff; border-bottom: 3px solid #1890ff; font-weight: bold; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn .25s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; }
+        th, td { border: 1px solid #e8e8e8; padding: 10px; text-align: left; font-size: 14px; }
+        th { background-color: #fafafa; }
+        .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; color: white; background-color: #1890ff; font-size: 14px; }
+        .btn:hover { background-color: #40a9ff; }
+        .btn-success { background-color: #52c41a; }
+        .btn-purple { background-color: #722ed1; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        .btn-default { background-color: #8c8c8c; }
+        .q-box { border: 1px solid #ddd; padding: 15px; margin-bottom: 15px; border-radius: 5px; background-color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .q-title { font-weight: bold; margin-bottom: 10px; font-size: 16px; }
+        .q-tag { color: #1890ff; font-size: 14px; margin-right: 10px; background: #e6f7ff; padding: 2px 6px; border-radius: 4px; }
+        .q-score { color: #fa8c16; font-size: 14px; }
+        #save-tip { position: fixed; right: 20px; top: 20px; color: white; background: #52c41a; padding: 8px 15px; border-radius: 4px; display: none; z-index: 100; }
+        label { display: inline-block; margin-right: 20px; cursor: pointer; margin-bottom: 8px; font-size: 15px; }
+        textarea { width: 100%; height: 100px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; resize: vertical; box-sizing: border-box; }
+        .ticket-mask { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); align-items:center; justify-content:center; z-index:999; }
+        .ticket-card { background:#fff; padding:24px; border-radius:8px; width:440px; max-width:90vw; box-shadow:0 4px 20px rgba(0,0,0,.25); }
+        .ticket-title { text-align:center; font-size:20px; font-weight:bold; margin:0 0 16px; letter-spacing:4px; }
+        .ticket-table { width:100%; border-collapse:collapse; font-size:15px; }
+        .ticket-table td { padding:8px; border:1px solid #ddd; }
+        .ticket-table td:first-child { width:90px; background:#fafafa; font-weight:bold; }
+        .exam-warning { background:#fff2f0; border:1px solid #ffccc7; color:#cf1322; padding:10px 15px; border-radius:4px; margin:10px 0; font-weight:bold; }
+        @media print {
+            body * { visibility: hidden; }
+            #ticketCard, #ticketCard * { visibility: visible; }
+            #ticketCard { position: absolute; left: 0; top: 0; width: 100%; box-shadow:none; }
+            .no-print { display: none !important; }
+        }
+
+        /* 成绩详情与 AI 分析弹窗 */
+        .detail-mask {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .detail-modal {
+            background: #fff;
+            border-radius: 10px;
+            width: 960px;
+            max-width: 96vw;
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 30px rgba(0,0,0,.3);
+            overflow: hidden;
+        }
+        .detail-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #e8e8e8;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fafafa;
+        }
+        .detail-header h3 { margin: 0; font-size: 18px; color: #333; }
+        .detail-body {
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .summary-card {
+            background: #e6f7ff;
+            border: 1px solid #91d5ff;
+            border-radius: 6px;
+            padding: 12px;
+            text-align: center;
+        }
+        .summary-card .val { font-size: 22px; font-weight: bold; color: #1890ff; }
+        .summary-card .lbl { font-size: 12px; color: #666; margin-top: 4px; }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            margin: 22px 0 12px;
+            padding-left: 10px;
+            border-left: 4px solid #1890ff;
+        }
+
+        .ai-box {
+            background: #f6ffed;
+            border: 1px solid #b7eb8f;
+            border-radius: 8px;
+            padding: 16px 20px;
+            line-height: 1.7;
+            font-size: 14px;
+            color: #333;
+        }
+        .ai-box h3 { font-size: 15px; color: #389e0d; margin: 12px 0 6px; }
+        .ai-box h3:first-child { margin-top: 0; }
+        .ai-box ul { margin: 6px 0; padding-left: 20px; }
+        .ai-box li { margin-bottom: 4px; }
+        .ai-badge {
+            display: inline-block;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        .ai-badge-ai { background: #722ed1; color: #fff; }
+        .ai-badge-local { background: #fa8c16; color: #fff; }
+
+        .tag-pill {
+            display: inline-block;
+            background: #e6f7ff;
+            color: #1890ff;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-right: 4px;
+        }
+        .ans-correct { color: #52c41a; font-weight: bold; }
+        .ans-wrong { color: #f5222d; font-weight: bold; }
+        .ans-text { white-space: pre-wrap; word-break: break-word; background: #fafafa; padding: 6px 8px; border-radius: 4px; font-size: 13px; margin-top: 4px; }
+    </style>
+</head>
+<body>
+
+<div id="save-tip">✓ 答案已自动保存</div>
+
+<div class="container">
+    <div class="header">
+        <h2>学生考试中心</h2>
+        <div>
+            当前学生：<span id="stuName" style="color:#1890ff; font-weight:bold;"></span>
+            <button class="btn" style="background:#999; margin-left:10px;" onclick="logout()">退出</button>
+        </div>
+    </div>
+
+    <div class="tabs" id="mainTabs">
+        <button class="tab-btn active" onclick="switchTab('examListTab', this)">📝 我的考试</button>
+        <button class="tab-btn" onclick="switchTab('scoreListTab', this)">📊 我的成绩</button>
+    </div>
+
+    <div id="examListTab" class="tab-content active">
+        <h3>考试列表</h3>
+        <table id="examTable">
+            <thead>
+            <tr>
+                <th>考试ID</th>
+                <th>考试名称</th>
+                <th>班级</th>
+                <th>开始时间</th>
+                <th>结束时间</th>
+                <th>考号</th>
+                <th>座位/地点</th>
+                <th>操作</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+
+        <div id="examTakingArea" style="display: none; margin-top: 30px; border-top: 2px dashed #ccc; padding-top: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 id="takingExamName" style="color: #f5222d; margin: 0;">正在答题...</h3>
+                <h3 id="countdownDisplay" style="color: #fa8c16; margin: 0; background: #fffbe6; padding: 5px 15px; border-radius: 4px; border: 1px solid #ffe58f;">倒计时加载中...</h3>
+            </div>
+            <div class="exam-warning">
+                ⚠️ 考试进行中：不得切屏、最小化、刷新、关闭或离开页面，否则系统将立即终止考试，且本次考试不能再次进入！
+            </div>
+            <div id="question-list"></div>
+            <button onclick="submitExam(false)" class="btn btn-success" style="margin-top: 20px; width: 100%; padding: 15px; font-size: 18px;">提交交卷</button>
+        </div>
+    </div>
+
+    <div id="scoreListTab" class="tab-content">
+        <h3>历史成绩记录</h3>
+        <table id="scoreTable">
+            <thead>
+            <tr>
+                <th>考试名称</th>
+                <th>客观题得分</th>
+                <th>主观题得分</th>
+                <th>总分</th>
+                <th>发布状态</th>
+                <th>操作</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 准考证打印弹窗 -->
+<div id="ticketMask" class="ticket-mask">
+    <div id="ticketCard" class="ticket-card">
+        <div class="ticket-title">准 考 证</div>
+        <div id="ticketContent"></div>
+        <div style="text-align:right; margin-top:20px;" class="no-print">
+            <button class="btn" onclick="window.print()">🖨️ 打印准考证</button>
+            <button class="btn" style="background:#999;" onclick="closeTicket()">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- 成绩详情与 AI 分析弹窗 -->
+<div id="detailMask" class="detail-mask">
+    <div class="detail-modal">
+        <div class="detail-header">
+            <h3 id="detailTitle">成绩详情</h3>
+            <button class="btn btn-default btn-sm" onclick="closeDetailModal()">关闭</button>
+        </div>
+        <div class="detail-body" id="detailBody">
+            加载中...
+        </div>
+    </div>
+</div>
+
+<script>
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!user || user.role !== 'STUDENT') {
+        alert("请先以学生身份登录！");
+        window.location.href = '/index.html';
+    }
+    document.getElementById('stuName').innerText = user.realName || user.name || user.username;
+
+    let CURRENT_EXAM_ID = null;
+    let QUESTIONS = [];
+    let autoSaveTimer = null;
+    let countdownTimer = null;
+    let examInProgress = false;
+    let violationHandled = false;
+    let isInternalDialog = false;
+
+    const TYPE_LABEL = { 'SINGLE': '单选题', 'MULTIPLE': '多选题', 'JUDGE': '判断题', 'BLANK': '填空题', 'ESSAY': '简答题' };
+
+    function logout() {
+        if (confirm('确定退出登录吗？')) {
+            localStorage.removeItem('user');
+            window.location.href = '/index.html';
+        }
+    }
+
+    function escapeHtml(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function escapeStr(s) { return String(s == null ? '' : s).replace(/'/g, "\\'"); }
+    function parseDate(str) { return new Date((str || '').replace(' ', 'T')); }
+
+    function switchTab(tabId, el) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        if (el) el.classList.add('active');
+        document.getElementById(tabId).classList.add('active');
+        if (tabId === 'examListTab') loadExamList();
+        if (tabId === 'scoreListTab') loadScoreList();
+    }
+
+    // ================= 我的考试 =================
+    function loadExamList() {
+        document.getElementById('examTakingArea').style.display = 'none';
+        document.getElementById('examTable').style.display = 'table';
+        clearInterval(countdownTimer);
+        clearInterval(autoSaveTimer);
+        if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+        teardownAntiCheat();
+        CURRENT_EXAM_ID = null;
+        examInProgress = false;
+        violationHandled = false;
+
+        fetch(`/api/exam/list?studentId=${user.id}`)
+            .then(res => {
+                if (!res.ok) throw new Error("无法连接到服务器，请确认后端是否启动");
+                return res.json();
+            })
+            .then(data => {
+                let tbody = document.querySelector('#examTable tbody');
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">暂无发布的考试</td></tr>';
+                    return;
+                }
+                let rows = '';
+                data.forEach(exam => {
+                    let isSubmitted = !!exam.submitted;
+                    let actionHtml;
+                    if (isSubmitted) {
+                        actionHtml = `<span style="color:#999; font-weight:bold;">已交卷/已结束</span>
+                            <button class="btn btn-purple" style="margin-left:5px;" onclick="showTicket(${exam.id})">打印准考证</button>`;
+                    } else {
+                        actionHtml = `<button class="btn" onclick="startExam(${exam.id}, '${escapeStr(exam.examName)}', '${exam.endTime}')">进入考试</button>
+                            <button class="btn btn-purple" style="margin-left:5px;" onclick="showTicket(${exam.id})">打印准考证</button>`;
+                    }
+                    rows += `<tr>
+                        <td>${exam.id}</td>
+                        <td>${escapeHtml(exam.examName)}</td>
+                        <td>${escapeHtml(exam.className || '-')}</td>
+                        <td>${(exam.startTime || '').replace('T', ' ')}</td>
+                        <td>${(exam.endTime || '').replace('T', ' ')}</td>
+                        <td>${escapeHtml(exam.ticketNo || '待分配')}</td>
+                        <td>${escapeHtml(exam.fullLocation || '待分配')}</td>
+                        <td>${actionHtml}</td>
+                    </tr>`;
+                });
+                tbody.innerHTML = rows;
+            })
+            .catch(err => {
+                console.error(err);
+                document.querySelector('#examTable tbody').innerHTML =
+                    `<tr><td colspan="8" style="text-align:center; color:red;">加载失败：${escapeHtml(err.message)}</td></tr>`;
+            });
+    }
+
+    function showTicket(examId) {
+        fetch(`/api/exam/admission-ticket?examId=${examId}&studentId=${user.id}`)
+            .then(res => {
+                if (!res.ok) return res.text().then(t => { throw new Error(t); });
+                return res.json();
+            })
+            .then(t => {
+                document.getElementById('ticketContent').innerHTML = `
+                    <table class="ticket-table">
+                        <tr><td>姓名</td><td>${escapeHtml(t.realName || '-')}</td></tr>
+                        <tr><td>学号/账号</td><td>${escapeHtml(t.username || '-')}</td></tr>
+                        <tr><td>班级</td><td>${escapeHtml(t.studentClassName || '-')}</td></tr>
+                        <tr><td>考试名称</td><td>${escapeHtml(t.examName || '-')}</td></tr>
+                        <tr><td>考试时间</td><td>${(t.startTime || '').replace('T', ' ')} ~ ${(t.endTime || '').replace('T', ' ')}</td></tr>
+                        <tr><td>考号</td><td style="font-weight:bold; color:#d46b08;">${escapeHtml(t.ticketNo)}</td></tr>
+                        <tr><td>座位号</td><td>${t.seatNo} 号</td></tr>
+                        <tr><td>考试地点</td><td style="font-weight:bold; color:#1890ff;">${escapeHtml(t.fullLocation)}</td></tr>
+                    </table>`;
+                document.getElementById('ticketMask').style.display = 'flex';
+            })
+            .catch(err => alert('获取准考证失败：' + err.message));
+    }
+
+    function closeTicket() {
+        document.getElementById('ticketMask').style.display = 'none';
+    }
+
+    function startExam(examId, examName, endTimeStr) {
+        if (!confirm("确定要进入考试吗？\n\n注意：考试期间不能切屏、不能中断、不能中途退出，否则将立即终止考试且不能再次进入！")) return;
+        let now = new Date();
+        let end = parseDate(endTimeStr);
+        if (now > end) { alert("该考试已结束！"); return; }
+
+        CURRENT_EXAM_ID = examId;
+        document.getElementById('examTable').style.display = 'none';
+        document.getElementById('examTakingArea').style.display = 'block';
+        document.getElementById('takingExamName').innerText = `正在考试：${examName}`;
+        document.getElementById('question-list').innerHTML = '<p>正在加载试卷...</p>';
+
+        fetch(`/api/exam/questions?examId=${examId}&studentId=${user.id}`)
+            .then(async res => {
+                if (!res.ok) {
+                    let errMsg = await res.text();
+                    throw new Error(errMsg);
+                }
+                return res.json();
+            })
+            .then(questions => {
+                QUESTIONS = questions;
+                renderQuestions();
+                examInProgress = true;
+                violationHandled = false;
+                setupAntiCheat();
+                startAutoSave();
+                startCountdown(end);
+            })
+            .catch(err => {
+                alert("进入考试失败：" + err.message);
+                CURRENT_EXAM_ID = null;
+                examInProgress = false;
+                loadExamList();
+            });
+    }
+
+    function setupAntiCheat() {
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        window.addEventListener('blur', onWindowBlur);
+        window.addEventListener('pagehide', onPageHide);
+    }
+
+    function teardownAntiCheat() {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        window.removeEventListener('blur', onWindowBlur);
+        window.removeEventListener('pagehide', onPageHide);
+    }
+
+    function onVisibilityChange() {
+        if (document.hidden) triggerViolation('检测到切屏/最小化/切换标签页');
+    }
+
+    function onWindowBlur() {
+        if (!examInProgress || violationHandled || isInternalDialog) return;
+        triggerViolation('检测到窗口失去焦点/切屏');
+    }
+
+    function onPageHide() {
+        if (examInProgress && !violationHandled && CURRENT_EXAM_ID) {
+            navigator.sendBeacon(`/api/exam/terminate?examId=${CURRENT_EXAM_ID}&studentId=${user.id}&reason=${encodeURIComponent('考试中断/关闭或刷新页面')}`);
+        }
+    }
+
+    function triggerViolation(reason) {
+        if (!examInProgress || violationHandled) return;
+        violationHandled = true;
+        examInProgress = false;
+        clearInterval(countdownTimer);
+        clearInterval(autoSaveTimer);
+        if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+        teardownAntiCheat();
+        const examId = CURRENT_EXAM_ID;
+        CURRENT_EXAM_ID = null;
+        fetch(`/api/exam/terminate?examId=${examId}&studentId=${user.id}&reason=${encodeURIComponent(reason)}`, {
+            method: 'POST', keepalive: true
+        }).finally(() => {
+            alert(`考试已终止：${reason}。\n本次考试不能再次进入。`);
+            loadExamList();
+        });
+    }
+
+    function renderQuestions() {
+        const list = document.getElementById('question-list');
+        let html = '';
+        QUESTIONS.forEach((q, index) => {
+            html += `<div class="q-box">
+                <div class="q-title">
+                    <span class="q-tag">[${TYPE_LABEL[q.type] || q.type}]</span>
+                    <span class="q-score">(${q.score}分)</span><br>
+                    ${index + 1}. ${escapeHtml(q.content)}
+                </div>`;
+            if (q.type === 'SINGLE' || q.type === 'JUDGE') {
+                let opts = q.options;
+                if (!opts && q.type === 'JUDGE') opts = 'A.正确,B.错误';
+                if (opts) {
+                    opts.split(',').forEach((opt, i) => {
+                        let trimmed = opt.trim();
+                        let val = trimmed.match(/^[A-Z]/) ? trimmed.charAt(0) : String.fromCharCode(65 + i);
+                        html += `<label><input type="radio" name="q_${q.id}" value="${val}" onchange="triggerSave()"> ${escapeHtml(trimmed)}</label>`;
+                    });
+                }
+            } else if (q.type === 'MULTIPLE') {
+                if (q.options) {
+                    q.options.split(',').forEach((opt, i) => {
+                        let trimmed = opt.trim();
+                        let val = trimmed.match(/^[A-Z]/) ? trimmed.charAt(0) : String.fromCharCode(65 + i);
+                        html += `<label><input type="checkbox" name="q_${q.id}" value="${val}" onchange="triggerSave()"> ${escapeHtml(trimmed)}</label>`;
+                    });
+                }
+            } else if (q.type === 'BLANK' || q.type === 'ESSAY') {
+                html += `<textarea name="q_${q.id}" placeholder="请输入答案..." onblur="triggerSave()"></textarea>`;
+            }
+            html += `</div>`;
+        });
+        list.innerHTML = html;
+    }
+
+    function startCountdown(endTime) {
+        clearInterval(countdownTimer);
+        countdownTimer = setInterval(() => {
+            let distance = endTime.getTime() - new Date().getTime();
+            if (distance <= 0) {
+                clearInterval(countdownTimer);
+                examInProgress = false;
+                isInternalDialog = true;
+                alert("考试时间到，系统将自动交卷！");
+                isInternalDialog = false;
+                submitExam(true);
+            } else {
+                let h = Math.floor(distance / (1000 * 60 * 60));
+                let m = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                let s = Math.floor((distance % (1000 * 60)) / 1000);
+                document.getElementById('countdownDisplay').innerText =
+                    `剩余时间: ${h > 0 ? h + '小时 ' : ''}${m}分 ${s}秒`;
+            }
+        }, 1000);
+    }
+
+    function collectAnswers() {
+        let answers = [];
+        QUESTIONS.forEach(q => {
+            if (q.type === 'SINGLE' || q.type === 'JUDGE') {
+                let checked = document.querySelector(`input[name="q_${q.id}"]:checked`);
+                if (checked) answers.push({ questionId: q.id, answer: checked.value });
+            } else if (q.type === 'MULTIPLE') {
+                let checked = document.querySelectorAll(`input[name="q_${q.id}"]:checked`);
+                if (checked.length > 0) {
+                    answers.push({ questionId: q.id, answer: Array.from(checked).map(c => c.value).sort().join(',') });
+                }
+            } else if (q.type === 'BLANK' || q.type === 'ESSAY') {
+                let el = document.querySelector(`textarea[name="q_${q.id}"]`);
+                if (el && el.value.trim()) answers.push({ questionId: q.id, answer: el.value });
+            }
+        });
+        return answers;
+    }
+
+    function countUnanswered() {
+        let missing = 0;
+        QUESTIONS.forEach(q => {
+            if (q.type === 'SINGLE' || q.type === 'JUDGE') {
+                if (!document.querySelector(`input[name="q_${q.id}"]:checked`)) missing++;
+            } else if (q.type === 'MULTIPLE') {
+                if (document.querySelectorAll(`input[name="q_${q.id}"]:checked`).length === 0) missing++;
+            } else if (q.type === 'BLANK' || q.type === 'ESSAY') {
+                let el = document.querySelector(`textarea[name="q_${q.id}"]`);
+                if (!el || !el.value.trim()) missing++;
+            }
+        });
+        return missing;
+    }
+
+    let saveDebounceTimer = null;
+    let saveInFlight = null;
+
+    function showSaveTip() {
+        let tip = document.getElementById('save-tip');
+        tip.style.display = 'block';
+        setTimeout(() => tip.style.display = 'none', 2000);
+    }
+
+    function saveAll() {
+        if (!CURRENT_EXAM_ID) return Promise.resolve();
+        let answers = collectAnswers();
+        if (answers.length === 0) return Promise.resolve();
+        return fetch(`/api/exam/save-batch?examId=${CURRENT_EXAM_ID}&studentId=${user.id}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(answers)
+        }).then(res => {
+            if (!res.ok) return res.text().then(t => { throw new Error(t); });
+            showSaveTip();
+        }).catch(() => {});
+    }
+
+    // 防抖 + 单飞：避免频繁变更答案时发出大量请求或并发保存
+    function triggerSave() {
+        if (!examInProgress) return;
+        if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
+        saveDebounceTimer = setTimeout(flushSave, 800);
+    }
+
+    function flushSave() {
+        if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+        if (!CURRENT_EXAM_ID) return Promise.resolve();
+        if (saveInFlight) return saveInFlight;
+        saveInFlight = saveAll().finally(() => { saveInFlight = null; });
+        return saveInFlight;
+    }
+
+    function startAutoSave() {
+        clearInterval(autoSaveTimer);
+        autoSaveTimer = setInterval(() => { if (examInProgress) flushSave(); }, 30000);
+    }
+
+    function submitExam(isAuto) {
+        if (!CURRENT_EXAM_ID) { alert("当前没有进行中的考试"); return; }
+        if (violationHandled) return;
+        const examId = CURRENT_EXAM_ID;
+
+        if (!isAuto) {
+            examInProgress = false;
+            isInternalDialog = true;
+            let missing = countUnanswered();
+            if (missing > 0) {
+                alert(`还有 ${missing} 道题未作答，必须全部作答后才能交卷！`);
+                isInternalDialog = false;
+                examInProgress = true;
+                return;
+            }
+            if (!confirm("确认交卷？交卷后不能再修改，也不能再次考试。")) {
+                isInternalDialog = false;
+                examInProgress = true;
+                return;
+            }
+            isInternalDialog = false;
+        } else {
+            examInProgress = false;
+        }
+
+        clearInterval(countdownTimer);
+        clearInterval(autoSaveTimer);
+        if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+        teardownAntiCheat();
+
+        flushSave().then(() => {
+            const forceParam = isAuto ? 'true' : 'false';
+            fetch(`/api/exam/submit?examId=${examId}&studentId=${user.id}&force=${forceParam}`, { method: 'POST' })
+                .then(res => {
+                    if (!res.ok) return res.text().then(t => { throw new Error(t); });
+                    return res.json();
+                })
+                .then(() => {
+                    alert('交卷成功！');
+                    CURRENT_EXAM_ID = null;
+                    loadExamList();
+                })
+                .catch(err => {
+                    alert("交卷失败：" + err.message);
+                    if (!isAuto && !violationHandled) {
+                        examInProgress = true;
+                        setupAntiCheat();
+                    }
+                });
+        });
+    }
+
+    // ================= 我的成绩（增强版） =================
+    function loadScoreList() {
+        fetch(`/api/grade/student-all?studentId=${user.id}`)
+            .then(res => res.json())
+            .then(data => {
+                let tbody = document.querySelector('#scoreTable tbody');
+                tbody.innerHTML = '';
+                if (data.code !== 200 || !data.data || data.data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">暂无成绩记录</td></tr>';
+                    return;
+                }
+                let rows = '';
+                data.data.forEach(s => {
+                    let published = !!s.isPublished;
+                    let status = published
+                        ? '<span style="color:green;">已发布</span>'
+                        : '<span style="color:orange;">未发布</span>';
+                    let objScore = published ? (s.objectiveScore == null ? 0 : s.objectiveScore) : '-';
+                    let subjScore = published ? (s.subjectiveScore == null ? 0 : s.subjectiveScore) : '-';
+                    let total = published ? `<b>${s.totalScore == null ? 0 : s.totalScore}</b>` : '-';
+                    let action = published
+                        ? `<button class="btn btn-sm" style="background:#722ed1;" onclick="openScoreDetail(${s.examId}, '${escapeStr(s.examName)}')">查看详情与 AI 分析</button>`
+                        : `<span style="color:#999; font-size:12px;">成绩发布后可查看</span>`;
+                    rows += `<tr>
+                        <td>${escapeHtml(s.examName || s.examId)}</td>
+                        <td>${objScore}</td>
+                        <td>${subjScore}</td>
+                        <td>${total}</td>
+                        <td>${status}</td>
+                        <td>${action}</td>
+                    </tr>`;
+                });
+                tbody.innerHTML = rows;
+            })
+            .catch(err => {
+                document.querySelector('#scoreTable tbody').innerHTML =
+                    `<tr><td colspan="6" style="text-align:center; color:red;">加载成绩失败：${err.message}</td></tr>`;
+            });
+    }
+
+    function closeDetailModal() {
+        document.getElementById('detailMask').style.display = 'none';
+    }
+
+    function openScoreDetail(examId, examName) {
+        const mask = document.getElementById('detailMask');
+        const title = document.getElementById('detailTitle');
+        const body = document.getElementById('detailBody');
+        title.innerText = `成绩详情 - ${examName}`;
+        body.innerHTML = '<p style="text-align:center; color:#666; padding:30px;">正在加载题目得分明细...</p>';
+        mask.style.display = 'flex';
+
+        fetch(`/api/grade/student-exam-detail?examId=${examId}&studentId=${user.id}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.code !== 200 || !data.data) {
+                    body.innerHTML = `<p style="color:red;">${escapeHtml(data.message || '加载失败')}</p>`;
+                    return;
+                }
+                const d = data.data;
+                body.innerHTML = renderExamDetailHtml(d) +
+                    `<div class="section-title">🤖 AI 学情分析与学习建议</div>
+                     <div id="aiAnalysisBox" class="ai-box">正在调用大模型分析你的薄弱知识点，请稍候...</div>`;
+
+                // 异步加载 AI 分析
+                loadAiAnalysis(examId);
+            })
+            .catch(err => {
+                body.innerHTML = `<p style="color:red;">加载详情失败：${escapeHtml(err.message)}</p>`;
+            });
+    }
+
+    function renderExamDetailHtml(d) {
+        const possible = d.totalPossibleScore == null ? '-' : d.totalPossibleScore;
+        let html = `
+            <div class="summary-grid">
+                <div class="summary-card"><div class="val">${d.totalScore == null ? 0 : d.totalScore}</div><div class="lbl">总分（满分 ${possible}）</div></div>
+                <div class="summary-card"><div class="val">${d.objectiveScore == null ? 0 : d.objectiveScore}</div><div class="lbl">客观题得分</div></div>
+                <div class="summary-card"><div class="val">${d.subjectiveScore == null ? 0 : d.subjectiveScore}</div><div class="lbl">主观题得分</div></div>
+                <div class="summary-card"><div class="val">${(d.startTime || '').replace('T', ' ').substring(0, 16)}</div><div class="lbl">考试时间</div></div>
+            </div>
+        `;
+
+        const questions = d.questions || [];
+        const objQuestions = questions.filter(q => q.objective);
+        const subjQuestions = questions.filter(q => !q.objective);
+
+        html += `<div class="section-title">📘 客观题每道题得分情况</div>`;
+        if (objQuestions.length === 0) {
+            html += `<p style="color:#999; font-size:13px;">本场考试无客观题。</p>`;
+        } else {
+            html += `<table>
+                <thead>
+                <tr>
+                    <th style="width:50px;">题号</th>
+                    <th style="width:70px;">题型</th>
+                    <th>题干与作答</th>
+                    <th style="width:80px;">你的答案</th>
+                    <th style="width:80px;">标准答案</th>
+                    <th style="width:80px;">得分</th>
+                </tr>
+                </thead>
+                <tbody>`;
+            objQuestions.forEach(q => {
+                const correctCls = q.correct ? 'ans-correct' : 'ans-wrong';
+                const resultTxt = q.correct ? '正确' : '错误';
+                const tagsHtml = renderTagsHtml(q.tags);
+                html += `<tr>
+                    <td>${q.index}</td>
+                    <td>${TYPE_LABEL[q.type] || q.type}</td>
+                    <td>
+                        <div>${escapeHtml(q.content)}</div>
+                        <div style="margin-top:4px;">${tagsHtml}</div>
+                    </td>
+                    <td class="${correctCls}">${escapeHtml(q.studentAnswer || '未作答')}<br><small>${resultTxt}</small></td>
+                    <td>${escapeHtml(q.standardAnswer || '-')}</td>
+                    <td><b>${q.score} / ${q.maxScore}</b></td>
+                </tr>`;
+            });
+            html += `</tbody></table>`;
+        }
+
+        html += `<div class="section-title">✍️ 主观题每道题得分情况</div>`;
+        if (subjQuestions.length === 0) {
+            html += `<p style="color:#999; font-size:13px;">本场考试无主观题。</p>`;
+        } else {
+            html += `<table>
+                <thead>
+                <tr>
+                    <th style="width:50px;">题号</th>
+                    <th style="width:70px;">题型</th>
+                    <th>题干 / 你的作答 / 参考答案</th>
+                    <th style="width:90px;">得分</th>
+                </tr>
+                </thead>
+                <tbody>`;
+            subjQuestions.forEach(q => {
+                const tagsHtml = renderTagsHtml(q.tags);
+                html += `<tr>
+                    <td>${q.index}</td>
+                    <td>${TYPE_LABEL[q.type] || q.type}</td>
+                    <td>
+                        <div><b>题干：</b>${escapeHtml(q.content)}</div>
+                        <div style="margin-top:4px;">${tagsHtml}</div>
+                        <div style="margin-top:6px;"><b>你的作答：</b><div class="ans-text">${escapeHtml(q.studentAnswer || '未作答')}</div></div>
+                        <div style="margin-top:6px;"><b>参考答案：</b><div class="ans-text">${escapeHtml(q.standardAnswer || '-')}</div></div>
+                    </td>
+                    <td><b>${q.score} / ${q.maxScore}</b></td>
+                </tr>`;
+            });
+            html += `</tbody></table>`;
+        }
+
+        return html;
+    }
+
+    function renderTagsHtml(tags) {
+        if (!tags || tags === 'null') return '<span style="color:#bbb; font-size:12px;">无标签</span>';
+        return tags.split(/[,，、;；\s]+/).filter(t => t.trim()).map(t =>
+            `<span class="tag-pill">${escapeHtml(t.trim())}</span>`
+        ).join('');
+    }
+
+    function loadAiAnalysis(examId) {
+        const box = document.getElementById('aiAnalysisBox');
+        fetch(`/api/grade/student-ai-analysis?examId=${examId}&studentId=${user.id}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.code !== 200 || !data.data) {
+                    box.innerHTML = `<span style="color:red;">AI 分析加载失败：${escapeHtml(data.message || '未知错误')}</span>`;
+                    return;
+                }
+                const text = data.data.analysis || '';
+                const source = data.data.source === 'AI' ? '大模型分析' : '本地智能分析';
+                const badgeCls = data.data.source === 'AI' ? 'ai-badge-ai' : 'ai-badge-local';
+                box.innerHTML = `<div style="margin-bottom:8px; font-weight:bold;">学情诊断报告 <span class="ai-badge ${badgeCls}">${source}</span></div>` +
+                    renderSimpleMarkdown(text);
+            })
+            .catch(err => {
+                box.innerHTML = `<span style="color:red;">AI 分析请求失败：${escapeHtml(err.message)}</span>`;
+            });
+    }
+
+    function renderSimpleMarkdown(md) {
+        if (!md) return '';
+        let html = escapeHtml(md);
+        // 标题
+        html = html.replace(/^###\s*(.+)$/gm, '<h3>$1</h3>');
+        html = html.replace(/^##\s*(.+)$/gm, '<h3>$1</h3>');
+        html = html.replace(/^#\s*(.+)$/gm, '<h3>$1</h3>');
+        // 加粗
+        html = html.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+        // 无序列表
+        html = html.replace(/^\s*-\s+(.+)$/gm, '<li>$1</li>');
+        html = html.replace(/(<li>.*<\/li>\s*)+/g, m => '<ul>' + m + '</ul>');
+        // 换行
+        html = html.replace(/\n/g, '<br>');
+        // 清理多余 <br> 在标签后
+        html = html.replace(/(<\/h3>|<\/ul>|<\/li>)<br>/g, '$1');
+        return html;
+    }
+
+    loadExamList();
+</script>
+</body>
+</html>

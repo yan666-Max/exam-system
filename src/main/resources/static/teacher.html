@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>教师管理系统</title>
+    <style>
+        body { font-family: 'Microsoft YaHei', sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .tabs { display: flex; border-bottom: 2px solid #e8e8e8; margin-bottom: 20px; }
+        .tab-btn { padding: 12px 24px; font-size: 16px; cursor: pointer; border: none; background: none; outline: none; color: #666; border-bottom: 3px solid transparent; transition: all 0.3s; }
+        .tab-btn.active { color: #1890ff; border-bottom: 3px solid #1890ff; font-weight: bold; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn .25s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+        .form-group { margin-bottom: 15px; display: flex; align-items: flex-start; }
+        .form-group label { width: 130px; font-weight: bold; margin-top: 8px; text-align: right; padding-right: 15px; color: #333; flex-shrink: 0; }
+        .form-control { flex: 1; padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 14px; outline: none; box-sizing: border-box; background: #fff; }
+        .form-control:disabled { background: #f5f5f5; color: #666; cursor: not-allowed; }
+        textarea.form-control { resize: vertical; min-height: 80px; }
+        .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; color: white; background-color: #1890ff; transition: 0.3s; }
+        .btn:hover { opacity: 0.9; }
+        .btn-success { background-color: #52c41a; }
+        .btn-warning { background-color: #fa8c16; }
+        .btn-danger { background-color: #f5222d; }
+        .btn-default { background-color: #8c8c8c; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; }
+        th, td { border: 1px solid #e8e8e8; padding: 10px 12px; text-align: left; font-size: 13px; }
+        th { background-color: #fafafa; font-weight: bold; color: #333; }
+
+        /* 题库分类折叠 */
+        .category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-top: 12px; }
+        @media (max-width: 768px) { .category-grid { grid-template-columns: 1fr; } }
+        .category-card { border: 1px solid #e8e8e8; border-radius: 6px; background: #fff; display: flex; flex-direction: column; overflow: hidden; }
+        .category-header { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 15px; cursor: pointer; user-select: none; }
+        .category-header:hover { filter: brightness(0.97); }
+        .category-header.blue { background: #e6f7ff; color: #1890ff; border-bottom: 1px solid #91d5ff; }
+        .category-header.purple { background: #f9f0ff; color: #722ed1; border-bottom: 1px solid #d3adf7; }
+        .category-header.orange { background: #fff7e6; color: #d46b08; border-bottom: 1px solid #ffd591; }
+        .category-header.green { background: #f6ffed; color: #389e0d; border-bottom: 1px solid #b7eb8f; }
+        .category-title { display: flex; align-items: center; gap: 6px; }
+        .category-arrow { display: inline-block; width: 16px; text-align: center; font-size: 12px; }
+        .category-count { font-size: 12px; font-weight: normal; opacity: 0.85; }
+        .category-actions button { padding: 2px 8px; font-size: 12px; border: 1px solid currentColor; background: #fff; color: inherit; border-radius: 3px; cursor: pointer; margin-left: 4px; }
+        .category-body { padding: 8px; overflow-y: auto; max-height: 260px; min-height: 60px; border-top: 1px dashed #eee; }
+        .category-body .empty-tip { color: #999; text-align: center; padding: 20px 0; font-size: 13px; }
+        .question-item { display: flex; align-items: flex-start; padding: 8px 10px; border-bottom: 1px solid #f0f0f0; border-radius: 4px; cursor: pointer; transition: background 0.2s; }
+        .question-item:last-child { border-bottom: none; }
+        .question-item:hover { background: #f5f5f5; }
+        .question-item.selected { background: #e6f7ff; }
+        .question-item input[type="checkbox"] { margin: 3px 10px 0 0; width: 16px; height: 16px; flex-shrink: 0; cursor: pointer; }
+        .question-text { flex: 1; font-size: 13px; line-height: 1.5; word-break: break-word; }
+        .question-meta { color: #888; font-size: 12px; margin-top: 3px; }
+        .q-id-badge { color: #999; font-size: 12px; background: #f0f0f0; padding: 1px 5px; border-radius: 3px; margin-left: 6px; }
+        .score-badge { color: #fa8c16; font-weight: bold; }
+        .selected-summary { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: #fffbe6; border: 1px solid #ffe58f; padding: 10px 15px; border-radius: 4px; margin-top: 12px; font-size: 14px; }
+        .selected-summary b { color: #d46b08; }
+
+        /* 统计报表 */
+        .statistics-container { display: none; margin-top: 20px; border-top: 2px dashed #e8e8e8; padding-top: 20px; }
+        .stat-section-title { font-size: 16px; font-weight: bold; color: #333; margin: 20px 0 12px; padding-left: 10px; border-left: 4px solid #1890ff; }
+        .overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+        .overview-card { background: #f6ffed; border: 1px solid #b7eb8f; border-radius: 6px; padding: 12px; text-align: center; }
+        .overview-card .val { font-size: 22px; font-weight: bold; color: #389e0d; }
+        .overview-card .lbl { font-size: 12px; color: #666; margin-top: 4px; }
+        .segment-box { background: #fafafa; border: 1px solid #e8e8e8; border-radius: 6px; padding: 14px 16px; margin-bottom: 16px; }
+        .segment-row { display: flex; align-items: center; margin-bottom: 8px; font-size: 13px; }
+        .segment-row:last-child { margin-bottom: 0; }
+        .segment-label { width: 80px; color: #555; flex-shrink: 0; }
+        .segment-bar-bg { flex: 1; height: 14px; background: #e8e8e8; border-radius: 7px; overflow: hidden; margin: 0 10px; }
+        .segment-bar-fill { height: 100%; background: #1890ff; border-radius: 7px; transition: width 0.4s; }
+        .segment-count { width: 100px; text-align: right; color: #333; font-weight: bold; }
+        .rate-bar-bg { display: inline-block; width: 90px; height: 10px; background: #e8e8e8; border-radius: 5px; overflow: hidden; vertical-align: middle; margin-right: 6px; }
+        .rate-bar-fill { height: 100%; border-radius: 5px; }
+        .rate-high { background: #52c41a; }
+        .rate-mid { background: #fa8c16; }
+        .rate-low { background: #f5222d; }
+        .subjective-details { margin-top: 6px; font-size: 12px; }
+        .subjective-details summary { cursor: pointer; color: #1890ff; outline: none; }
+        .subjective-details table { margin-top: 8px; background: #fffbe6; }
+        .subjective-details th, .subjective-details td { padding: 6px 8px; font-size: 12px; }
+
+        /* AI 教学分析框 */
+        .ai-teaching-box {
+            background: #f6ffed;
+            border: 1px solid #b7eb8f;
+            border-radius: 8px;
+            padding: 16px 20px;
+            line-height: 1.75;
+            font-size: 14px;
+            color: #333;
+        }
+        .ai-teaching-box h3 {
+            font-size: 15px;
+            color: #389e0d;
+            margin: 14px 0 6px;
+        }
+        .ai-teaching-box h3:first-child { margin-top: 0; }
+        .ai-teaching-box ul { margin: 6px 0; padding-left: 20px; }
+        .ai-teaching-box li { margin-bottom: 4px; }
+        .ai-badge {
+            display: inline-block;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        .ai-badge-ai { background: #722ed1; color: #fff; }
+        .ai-badge-local { background: #fa8c16; color: #fff; }
+
+        /* 试卷打印预览 */
+        .paper-preview-wrap {
+            margin-top: 18px;
+            border: 1px solid #e8e8e8;
+            border-radius: 6px;
+            padding: 24px 30px;
+            background: #fff;
+            max-height: 70vh;
+            overflow-y: auto;
+            font-family: 'SimSun', 'Microsoft YaHei', serif;
+            line-height: 1.8;
+        }
+        .paper-header h1 { text-align: center; font-size: 24px; margin: 0 0 8px; }
+        .paper-time { text-align: center; font-size: 16px; margin-bottom: 8px; }
+        .paper-info { display: flex; justify-content: space-between; font-size: 14px; border-bottom: 1px solid #000; padding-bottom: 8px; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+        .paper-q-item { margin-bottom: 16px; }
+        .paper-q-title { font-weight: bold; margin-bottom: 4px; }
+        .paper-q-options { margin-left: 20px; }
+        .paper-q-option { margin-bottom: 2px; }
+        .paper-essay-space { border: 1px dashed #999; height: 110px; margin-top: 8px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="top-bar">
+        <h2 style="margin:0;">教师控制台 <span id="teacherTypeLabel" style="font-size:14px; color:#1890ff;"></span></h2>
+        <div>
+            当前教师：<span id="tchName" style="color:#1890ff; font-weight:bold;"></span>
+            <button class="btn btn-default" style="margin-left:10px;" onclick="logout()">退出</button>
+        </div>
+    </div>
+
+    <datalist id="courseDatalist"></datalist>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="addQuestion" onclick="switchTab('addQuestion', this)">📝 录入题目</button>
+        <button class="tab-btn" data-tab="generatePaper" onclick="switchTab('generatePaper', this)">📄 生成试卷</button>
+        <button class="tab-btn" data-tab="printPaper" onclick="switchTab('printPaper', this)">🖨️ 生成试卷打印</button>
+        <button class="tab-btn" data-tab="grading" onclick="switchTab('grading', this)">✅ 批改试卷</button>
+        <button class="tab-btn" data-tab="scoreManage" onclick="switchTab('scoreManage', this)">📊 成绩管理</button>
+    </div>
+
+    <!-- 出题老师：录入题目 -->
+    <div id="addQuestion" class="tab-content active">
+        <h3>录入新题目</h3>
+        <div class="form-group">
+            <label>课程名称:</label>
+            <input type="text" id="q_courseName" class="form-control" list="courseDatalist" placeholder="请输入或选择课程名" value="Java程序设计">
+        </div>
+        <div class="form-group">
+            <label>题型:</label>
+            <select id="q_type" class="form-control" onchange="onQuestionTypeChange()">
+                <option value="SINGLE">单选题 (客观题)</option>
+                <option value="MULTIPLE">多选题 (客观题)</option>
+                <option value="JUDGE">判断题 (客观题)</option>
+                <option value="ESSAY">主观题 (简答题)</option>
+            </select>
+        </div>
+        <div class="form-group"><label>题干内容:</label><textarea id="q_content" class="form-control" placeholder="请输入题目内容"></textarea></div>
+        <div class="form-group" id="q_options_group">
+            <label>选项:</label>
+            <input type="text" id="q_options" class="form-control" placeholder="如：A.选项1,B.选项2,C.选项3,D.选项4">
+            <span id="q_options_hint" style="font-size:12px; color:#999; margin-left:8px; margin-top:10px; white-space:nowrap;">用英文逗号分隔</span>
+        </div>
+        <div class="form-group" id="q_answer_group">
+            <label>标准答案:</label>
+            <input type="text" id="q_answer" class="form-control" placeholder="客观题填字母(如A)，主观题填参考答案">
+            <select id="q_answer_judge" class="form-control" style="display:none;">
+                <option value="A">正确 (A)</option>
+                <option value="B">错误 (B)</option>
+            </select>
+        </div>
+        <div class="form-group"><label>知识点标签:</label><input type="text" id="q_tags" class="form-control" placeholder="如：Java基础, 面向对象"></div>
+        <div class="form-group">
+            <label>难度:</label>
+            <select id="q_difficulty" class="form-control">
+                <option value="1">简单</option>
+                <option value="2">中等</option>
+                <option value="3">困难</option>
+            </select>
+        </div>
+        <div class="form-group"><label>分值:</label><input type="number" id="q_score" class="form-control" value="5" min="1"></div>
+        <button class="btn btn-success" onclick="saveQuestion()">保存到题库</button>
+    </div>
+
+    <!-- 出题老师：生成试卷 -->
+    <div id="generatePaper" class="tab-content">
+        <h3>生成试卷并发布考试</h3>
+        <div class="form-group"><label>试卷名称:</label><input type="text" id="p_examName" class="form-control" placeholder="例如：期中考试" value="期末考试"></div>
+        <div class="form-group">
+            <label>课程名称:</label>
+            <input type="text" id="p_courseName" class="form-control" list="courseDatalist" placeholder="请输入或选择课程名" value="Java程序设计">
+        </div>
+        <div class="form-group"><label>考试班级:</label><input type="text" id="p_className" class="form-control" value="软件1班"></div>
+        <div class="form-group"><label>开始时间:</label><input type="datetime-local" id="p_startTime" class="form-control"></div>
+        <div class="form-group"><label>结束时间:</label><input type="datetime-local" id="p_endTime" class="form-control"></div>
+
+        <div class="form-group"><label>考试楼栋:</label><input type="text" id="p_building" class="form-control" value="功德楼" placeholder="如：功德楼"></div>
+        <div class="form-group"><label>所在楼层:</label><input type="text" id="p_floor" class="form-control" value="第二层" placeholder="如：第二层"></div>
+        <div class="form-group"><label>教室/班级:</label><input type="text" id="p_room" class="form-control" value="205班" placeholder="如：205班"></div>
+
+        <hr style="border: 0; border-top: 1px dashed #ccc; margin: 20px 0;">
+
+        <h4>方式一：随机组卷（按题型数量）</h4>
+        <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+            <input type="number" id="r_single" class="form-control" placeholder="单选数量" value="2" min="0" style="max-width:180px;">
+            <input type="number" id="r_multi" class="form-control" placeholder="多选数量" value="1" min="0" style="max-width:180px;">
+            <input type="number" id="r_essay" class="form-control" placeholder="简答数量" value="1" min="0" style="max-width:180px;">
+            <button class="btn btn-warning" onclick="publishRandomPaper()">随机生成并发布</button>
+        </div>
+
+        <hr style="border: 0; border-top: 1px dashed #ccc; margin: 20px 0;">
+
+        <h4>方式二：手动选题组卷（按题型分类选题）</h4>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <button class="btn" onclick="loadQuestionPool()">🔄 刷新题库列表</button>
+            <button class="btn btn-default" onclick="clearAllSelection()">清空全部已选</button>
+        </div>
+
+        <div id="questionPool" class="category-grid">
+            <div style="grid-column: 1 / -1; color:#999; padding: 20px; text-align:center; border:1px dashed #ddd; border-radius:6px;">
+                请点击上方“刷新题库列表”加载题目，加载后按【单选题、多选题、判断题、主观题】折叠展示，点击分类标题展开题目。
+            </div>
+        </div>
+
+        <div class="selected-summary" id="selectedSummary" style="display:none;">
+            <div>已选题目：<b id="sum_count">0</b> 题，总分：<b id="sum_score">0</b> 分</div>
+            <div id="sum_detail" style="font-size:13px; color:#666;"></div>
+        </div>
+
+        <button class="btn btn-success" style="margin-top: 15px; width: 100%; padding: 12px; font-size: 16px;" onclick="publishPaper()">确认手动组卷并发布</button>
+    </div>
+
+    <!-- 生成试卷打印 -->
+    <div id="printPaper" class="tab-content">
+        <h3>生成试卷打印 / 导出 PDF</h3>
+        <div class="form-group">
+            <label>选择试卷:</label>
+            <select id="print_examId" class="form-control" style="width: 420px; flex:none;" onchange="loadPaperPreview()">
+                <option value="">请选择已生成的试卷</option>
+            </select>
+            <button class="btn" style="margin-left:10px;" onclick="loadTeacherExams()">刷新列表</button>
+            <button class="btn btn-success" style="margin-left:10px;" onclick="printPaper()">🖨️ 打印 / 另存为 PDF</button>
+        </div>
+        <p style="font-size:13px; color:#666; margin-left:130px;">提示：点击“打印 / 另存为 PDF”后会打开打印窗口，在打印目标中选择“另存为 PDF”即可导出 PDF 文件。</p>
+
+        <div id="paperPrintArea" class="paper-preview-wrap">
+            <p style="color:#999; text-align:center;">请选择试卷后预览打印内容</p>
+        </div>
+    </div>
+
+    <!-- 一般老师：批改试卷 -->
+    <div id="grading" class="tab-content">
+        <h3>批改学生答卷</h3>
+        <div class="form-group">
+            <label>考试名称:</label>
+            <select id="g_examId" class="form-control" style="width: 360px; flex:none;">
+                <option value="">请选择考试</option>
+            </select>
+            <button class="btn" style="margin-left: 10px;" onclick="loadSubjectiveQuestions()">加载主观题目</button>
+        </div>
+        <div class="form-group" style="display: none;" id="questionSelectDiv">
+            <label>选择主观题:</label>
+            <select id="g_questionId" class="form-control" style="width: 300px; flex:none;"></select>
+            <button class="btn" style="margin-left: 10px;" onclick="loadPendingAnswers()">查询学生作答</button>
+        </div>
+        <div id="gradingList"></div>
+    </div>
+
+    <!-- 一般老师：成绩管理 -->
+    <div id="scoreManage" class="tab-content">
+        <h3>班级成绩管理</h3>
+        <div class="form-group">
+            <label>考试名称:</label>
+            <select id="s_examId" class="form-control" style="width: 360px; flex:none;">
+                <option value="">请选择考试</option>
+            </select>
+            <button class="btn" style="margin-left: 10px;" onclick="loadClassScores()">查看全班成绩</button>
+            <button class="btn btn-warning" style="margin-left: 10px;" onclick="publishScores()">发布成绩</button>
+            <button class="btn btn-success" style="margin-left: 10px;" onclick="exportScores()">导出Excel</button>
+            <button class="btn" style="margin-left: 10px; background-color: #722ed1;" onclick="loadStatistics()">查看统计报表</button>
+        </div>
+
+        <div id="statisticsArea" class="statistics-container"></div>
+
+        <table id="scoreTable">
+            <thead>
+            <tr>
+                <th>学生ID</th>
+                <th>学生姓名</th>
+                <th>客观题得分</th>
+                <th>主观题得分</th>
+                <th>总分</th>
+                <th>发布状态</th>
+                <th>操作</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const API_BASE = '/api';
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!user || user.role !== 'TEACHER') {
+        alert('请先以教师身份登录！');
+        window.location.href = '/index.html';
+    }
+    const teacherType = user.teacherType || '';
+    const isSetter = teacherType === 'EXAM_SETTER';
+    const isGeneral = teacherType === 'GENERAL';
+    if (!isSetter && !isGeneral) {
+        alert('您的教师类型未分配，请联系管理员设置为【出题老师】或【一般老师】！');
+        localStorage.removeItem('user');
+        window.location.href = '/index.html';
+    }
+    document.getElementById('tchName').innerText = user.realName || user.name || user.username || '教师';
+    document.getElementById('teacherTypeLabel').innerText = isSetter ? '【出题老师】' : '【一般老师】';
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        const tabId = btn.getAttribute('data-tab');
+        if (isSetter && !['addQuestion', 'generatePaper', 'printPaper'].includes(tabId)) btn.style.display = 'none';
+        if (isGeneral && !['grading', 'scoreManage', 'printPaper'].includes(tabId)) btn.style.display = 'none';
+    });
+    if (isGeneral) {
+        document.getElementById('addQuestion').classList.remove('active');
+        document.getElementById('grading').classList.add('active');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelector('.tab-btn[data-tab="grading"]').classList.add('active');
+    }
+
+    function authHeaders(extra) {
+        const h = Object.assign({}, extra || {});
+        if (user.id != null) h['X-User-Id'] = String(user.id);
+        h['X-User-Role'] = user.role;
+        h['X-Teacher-Type'] = teacherType;
+        return h;
+    }
+
+    function logout() {
+        if (confirm('确定退出登录吗？')) {
+            localStorage.removeItem('user');
+            window.location.href = '/index.html';
+        }
+    }
+
+    function escapeHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function escapeStr(s) { return String(s == null ? '' : s).replace(/'/g, "\\'"); }
+
+    function switchTab(tabId, el) {
+        if (isSetter && !['addQuestion', 'generatePaper', 'printPaper'].includes(tabId)) return;
+        if (isGeneral && !['grading', 'scoreManage', 'printPaper'].includes(tabId)) return;
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        if (el) el.classList.add('active');
+        document.getElementById(tabId).classList.add('active');
+        if (tabId === 'generatePaper') loadQuestionPool();
+        if (tabId === 'grading' || tabId === 'scoreManage') loadTeacherExams();
+        if (tabId === 'printPaper') {
+            loadTeacherExams();
+            loadPaperPreview();
+        }
+    }
+
+    // ================= 课程与考试基础数据 =================
+    function loadCourses() {
+        fetch(`${API_BASE}/course/list`, { headers: authHeaders() })
+            .then(res => res.json())
+            .then(list => {
+                const datalist = document.getElementById('courseDatalist');
+                datalist.innerHTML = (list || []).map(c =>
+                    `<option value="${escapeHtml(c.courseName || '')}"></option>`
+                ).join('');
+                if (list && list.length > 0) {
+                    if (!document.getElementById('p_courseName').value.trim()) {
+                        document.getElementById('p_courseName').value = list[0].courseName || '';
+                    }
+                }
+            })
+            .catch(() => {});
+    }
+
+    function loadTeacherExams() {
+        fetch(`${API_BASE}/exam/list`, { headers: authHeaders() })
+            .then(res => {
+                if (!res.ok) return res.text().then(t => { throw new Error(t); });
+                return res.json();
+            })
+            .then(list => {
+                const exams = Array.isArray(list) ? list : [];
+                const options = '<option value="">请选择考试</option>' + exams.map(e =>
+                    `<option value="${escapeHtml(e.examName)}">${escapeHtml(e.examName)}（${escapeHtml(e.className || '未分班')}）</option>`
+                ).join('');
+                const g = document.getElementById('g_examId');
+                const s = document.getElementById('s_examId');
+                if (g) {
+                    const old = g.value;
+                    g.innerHTML = options;
+                    if (old) g.value = old;
+                }
+                if (s) {
+                    const old = s.value;
+                    s.innerHTML = options;
+                    if (old) s.value = old;
+                }
+
+                const p = document.getElementById('print_examId');
+                if (p) {
+                    const oldId = p.value;
+                    p.innerHTML = '<option value="">请选择已生成的试卷</option>' + exams.map(e =>
+                        `<option value="${e.id}">${escapeHtml(e.examName)}（${escapeHtml(e.className || '未分班')}，${(e.startTime || '').replace('T', ' ').substring(0, 16)}）</option>`
+                    ).join('');
+                    if (oldId) p.value = oldId;
+                }
+            })
+            .catch(err => {
+                console.error(err);
+            });
+    }
+
+    // ================= 出题老师：录入题目 =================
+    let ALL_QUESTIONS = [];
+    let selectedQuestionIds = new Set();
+    let poolLoaded = false;
+    let expandedCategories = new Set();
+
+    const QUESTION_CATEGORIES = [
+        { key: 'SINGLE',   title: '单选题', icon: '📘', color: 'blue',   types: ['SINGLE'] },
+        { key: 'MULTIPLE', title: '多选题', icon: '📝', color: 'purple', types: ['MULTIPLE'] },
+        { key: 'JUDGE',    title: '判断题', icon: '⚖️', color: 'orange', types: ['JUDGE'] },
+        { key: 'ESSAY',    title: '主观题', icon: '✍️', color: 'green',  types: ['ESSAY', 'BLANK'] }
+    ];
+    const TYPE_LABEL = { SINGLE: '单选题', MULTIPLE: '多选题', JUDGE: '判断题', BLANK: '填空题', ESSAY: '简答题' };
+
+    function onQuestionTypeChange() {
+        const type = document.getElementById('q_type').value;
+        const optionsGroup = document.getElementById('q_options_group');
+        const optionsInput = document.getElementById('q_options');
+        const optionsHint = document.getElementById('q_options_hint');
+        const answerInput = document.getElementById('q_answer');
+        const answerJudge = document.getElementById('q_answer_judge');
+        if (type === 'SINGLE' || type === 'MULTIPLE') {
+            optionsGroup.style.display = 'flex';
+            optionsInput.disabled = false;
+            optionsInput.value = '';
+            optionsInput.placeholder = '如：A.选项1,B.选项2,C.选项3,D.选项4';
+            optionsHint.innerText = '用英文逗号分隔';
+            answerInput.style.display = 'block';
+            answerJudge.style.display = 'none';
+            answerInput.placeholder = type === 'SINGLE' ? '请输入单选正确答案字母，如：A' : '请输入多选正确答案字母，用逗号分隔，如：A,C';
+        } else if (type === 'JUDGE') {
+            optionsGroup.style.display = 'flex';
+            optionsInput.disabled = true;
+            optionsInput.value = 'A.正确,B.错误';
+            optionsHint.innerText = '判断题选项固定';
+            answerInput.style.display = 'none';
+            answerJudge.style.display = 'block';
+            answerJudge.value = 'A';
+        } else {
+            optionsGroup.style.display = 'none';
+            optionsInput.value = '';
+            answerInput.style.display = 'block';
+            answerJudge.style.display = 'none';
+            answerInput.placeholder = '请输入参考答案（供教师批改参考）';
+        }
+    }
+
+    function saveQuestion() {
+        const courseName = document.getElementById('q_courseName').value.trim();
+        const type = document.getElementById('q_type').value;
+        const content = document.getElementById('q_content').value.trim();
+        const score = Number(document.getElementById('q_score').value);
+        if (!courseName) { alert('请输入或选择课程名称'); return; }
+        if (!content) { alert('题干内容不能为空！'); return; }
+        if (!score || score < 1) { alert('分值必须大于 0！'); return; }
+        let options = '';
+        let answer = '';
+        if (type === 'JUDGE') {
+            options = 'A.正确,B.错误';
+            answer = document.getElementById('q_answer_judge').value;
+        } else if (type === 'ESSAY' || type === 'BLANK') {
+            answer = document.getElementById('q_answer').value.trim();
+            if (!answer) { alert('请填写主观题参考答案！'); return; }
+        } else {
+            options = document.getElementById('q_options').value.trim();
+            answer = document.getElementById('q_answer').value.trim().toUpperCase();
+            if (!options) { alert('请填写选项！'); return; }
+            if (!answer) { alert('请填写标准答案！'); return; }
+            if (type === 'SINGLE' && answer.includes(',')) { alert('单选题答案只能填一个字母，如：A'); return; }
+        }
+        let q = {
+            courseName: courseName,
+            type: type,
+            content: content,
+            options: options,
+            answer: answer,
+            score: score,
+            tags: document.getElementById('q_tags').value.trim(),
+            difficulty: Number(document.getElementById('q_difficulty').value)
+        };
+        fetch(`${API_BASE}/question/add`, {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify(q)
+        })
+            .then(res => {
+                if (res.ok) {
+                    alert('题目录入成功！');
+                    document.getElementById('q_content').value = '';
+                    document.getElementById('q_answer').value = '';
+                    if (type !== 'JUDGE') document.getElementById('q_options').value = '';
+                    poolLoaded = false;
+                    loadCourses();
+                } else return res.text().then(t => { throw new Error(t); });
+            })
+            .catch(err => alert('录入失败：' + err.message));
+    }
+
+    // ================= 出题老师：生成试卷 =================
+    function loadQuestionPool() {
+        fetch(`${API_BASE}/question/list`, { headers: authHeaders() })
+            .then(res => { if (!res.ok) return res.text().then(t => { throw new Error(t); }); return res.json(); })
+            .then(data => {
+                ALL_QUESTIONS = Array.isArray(data) ? data : [];
+                poolLoaded = true;
+                renderGroupedQuestionPool();
+            })
+            .catch(err => {
+                document.getElementById('questionPool').innerHTML =
+                    `<div style="grid-column:1/-1; color:red; padding:20px; text-align:center;">加载题库失败：${escapeHtml(err.message)}</div>`;
+            });
+    }
+
+    function toggleCategory(catKey) {
+        if (expandedCategories.has(catKey)) expandedCategories.delete(catKey);
+        else expandedCategories.add(catKey);
+        renderGroupedQuestionPool();
+    }
+
+    function renderGroupedQuestionPool() {
+        const container = document.getElementById('questionPool');
+        if (!ALL_QUESTIONS || ALL_QUESTIONS.length === 0) {
+            container.innerHTML = `<div style="grid-column:1/-1; color:#999; padding:20px; text-align:center; border:1px dashed #ddd; border-radius:6px;">题库为空，请先到“录入题目”中添加题目。</div>`;
+            updateSelectionSummary();
+            return;
+        }
+        let html = '';
+        QUESTION_CATEGORIES.forEach(cat => {
+            const list = ALL_QUESTIONS.filter(q => cat.types.includes(q.type));
+            const selectedInCat = list.filter(q => selectedQuestionIds.has(String(q.id))).length;
+            const isExpanded = expandedCategories.has(cat.key);
+            const arrow = isExpanded ? '▼' : '▶';
+
+            html += `<div class="category-card" id="category_${cat.key}">
+                <div class="category-header ${cat.color}" onclick="toggleCategory('${cat.key}')">
+                    <div class="category-title">
+                        <span class="category-arrow">${arrow}</span>
+                        <span>${cat.icon} ${cat.title}</span>
+                        <span class="category-count" id="cat_count_${cat.key}">共 ${list.length} 题，已选 ${selectedInCat} 题</span>
+                    </div>
+                    <div class="category-actions" onclick="event.stopPropagation()">
+                        <button type="button" onclick="selectAllInCategory('${cat.key}')">全选</button>
+                        <button type="button" onclick="clearCategory('${cat.key}')">清空</button>
+                    </div>
+                </div>
+                <div class="category-body" style="display:${isExpanded ? 'block' : 'none'};">`;
+
+            if (list.length === 0) {
+                html += `<div class="empty-tip">暂无${cat.title}</div>`;
+            } else {
+                list.forEach(q => {
+                    const idStr = String(q.id);
+                    const checked = selectedQuestionIds.has(idStr) ? 'checked' : '';
+                    const selectedClass = selectedQuestionIds.has(idStr) ? 'selected' : '';
+                    const courseLabel = q.courseName ? q.courseName : ('课程ID:' + q.courseId);
+                    html += `<label class="question-item ${selectedClass}" id="q_item_${idStr}">
+                        <input type="checkbox" class="q-checkbox" value="${idStr}" data-score="${q.score || 0}" data-type="${q.type}" ${checked} onchange="onQuestionCheckChange(this)">
+                        <div class="question-text">
+                            <div>
+                                <b>[${TYPE_LABEL[q.type] || q.type}]</b>
+                                ${escapeHtml(q.content)}
+                                <span class="q-id-badge">ID:${q.id}</span>
+                                <span class="score-badge">(${q.score || 0}分)</span>
+                            </div>
+                            <div class="question-meta">标签：${escapeHtml(q.tags || '无')} ｜ 难度：${['', '简单', '中等', '困难'][q.difficulty] || '未知'} ｜ 课程：${escapeHtml(courseLabel)}</div>
+                        </div>
+                    </label>`;
+                });
+            }
+            html += `</div></div>`;
+        });
+        container.innerHTML = html;
+        updateSelectionSummary();
+    }
+
+    function getCategoryByKey(key) { return QUESTION_CATEGORIES.find(c => c.key === key); }
+
+    function selectAllInCategory(catKey) {
+        const cat = getCategoryByKey(catKey);
+        if (!cat) return;
+        ALL_QUESTIONS.filter(q => cat.types.includes(q.type)).forEach(q => selectedQuestionIds.add(String(q.id)));
+        renderGroupedQuestionPool();
+    }
+
+    function clearCategory(catKey) {
+        const cat = getCategoryByKey(catKey);
+        if (!cat) return;
+        ALL_QUESTIONS.filter(q => cat.types.includes(q.type)).forEach(q => selectedQuestionIds.delete(String(q.id)));
+        renderGroupedQuestionPool();
+    }
+
+    function clearAllSelection() {
+        selectedQuestionIds.clear();
+        renderGroupedQuestionPool();
+    }
+
+    function onQuestionCheckChange(checkbox) {
+        const idStr = String(checkbox.value);
+        if (checkbox.checked) selectedQuestionIds.add(idStr);
+        else selectedQuestionIds.delete(idStr);
+        const item = document.getElementById(`q_item_${idStr}`);
+        if (item) item.classList.toggle('selected', checkbox.checked);
+        updateSelectionSummary();
+    }
+
+    function updateSelectionSummary() {
+        const summaryBox = document.getElementById('selectedSummary');
+        const countEl = document.getElementById('sum_count');
+        const scoreEl = document.getElementById('sum_score');
+        const detailEl = document.getElementById('sum_detail');
+        let totalCount = 0, totalScore = 0;
+        const detailParts = [];
+        QUESTION_CATEGORIES.forEach(cat => {
+            const list = ALL_QUESTIONS.filter(q => cat.types.includes(q.type));
+            const selectedList = list.filter(q => selectedQuestionIds.has(String(q.id)));
+            const catScore = selectedList.reduce((sum, q) => sum + Number(q.score || 0), 0);
+            totalCount += selectedList.length;
+            totalScore += catScore;
+            const catCountEl = document.getElementById(`cat_count_${cat.key}`);
+            if (catCountEl) catCountEl.innerText = `共 ${list.length} 题，已选 ${selectedList.length} 题`;
+            if (selectedList.length > 0) detailParts.push(`${cat.title}: ${selectedList.length}题/${catScore}分`);
+        });
+        if (totalCount > 0) {
+            summaryBox.style.display = 'flex';
+            countEl.innerText = totalCount;
+            scoreEl.innerText = totalScore;
+            detailEl.innerText = detailParts.join(' ｜ ');
+        } else {
+            summaryBox.style.display = 'none';
+            countEl.innerText = 0;
+            scoreEl.innerText = 0;
+            detailEl.innerText = '';
+        }
+    }
+
+    function buildExamParams() {
+        let start = document.getElementById('p_startTime').value;
+        let end = document.getElementById('p_endTime').value;
+        let examName = document.getElementById('p_examName').value.trim();
+        let className = document.getElementById('p_className').value.trim();
+        let courseName = document.getElementById('p_courseName').value.trim();
+        if (!courseName) { alert('请输入或选择课程名称'); return null; }
+        if (!examName) { alert('请输入试卷名称！'); return null; }
+        if (!start || !end) { alert('请选择考试开始和结束时间！'); return null; }
+        if (new Date(start) >= new Date(end)) { alert('结束时间必须晚于开始时间！'); return null; }
+        return {
+            courseName: courseName,
+            examName: examName,
+            start: start,
+            end: end,
+            className: className,
+            building: document.getElementById('p_building').value.trim() || '功德楼',
+            floor: document.getElementById('p_floor').value.trim() || '第二层',
+            room: document.getElementById('p_room').value.trim() || '205班'
+        };
+    }
+
+    function publishPaper() {
+        let base = buildExamParams();
+        if (!base) return;
+        const selectedIds = Array.from(selectedQuestionIds);
+        if (selectedIds.length === 0) { alert('请至少从分类中选择一道题目！'); return; }
+        const qids = selectedIds.map(id => `questionIds=${encodeURIComponent(id)}`).join('&');
+        const url = `${API_BASE}/exam/publish?courseName=${encodeURIComponent(base.courseName)}` +
+            `&examName=${encodeURIComponent(base.examName)}` +
+            `&start=${encodeURIComponent(base.start)}` +
+            `&end=${encodeURIComponent(base.end)}` +
+            `&className=${encodeURIComponent(base.className)}` +
+            `&building=${encodeURIComponent(base.building)}` +
+            `&floor=${encodeURIComponent(base.floor)}` +
+            `&room=${encodeURIComponent(base.room)}` +
+            `&${qids}`;
+        fetch(url, { method: 'POST', headers: authHeaders() })
+            .then(res => {
+                if (res.ok) {
+                    alert('手动组卷发布成功！已随机不重复分配座位和考号。');
+                    selectedQuestionIds.clear();
+                    renderGroupedQuestionPool();
+                    loadTeacherExams();
+                } else return res.text().then(t => { throw new Error(t); });
+            })
+            .catch(err => alert('发布失败：' + err.message));
+    }
+
+    function publishRandomPaper() {
+        let base = buildExamParams();
+        if (!base) return;
+        let single = document.getElementById('r_single').value;
+        let multi = document.getElementById('r_multi').value;
+        let essay = document.getElementById('r_essay').value;
+        const url = `${API_BASE}/exam/publish-random?courseName=${encodeURIComponent(base.courseName)}` +
+            `&examName=${encodeURIComponent(base.examName)}` +
+            `&start=${encodeURIComponent(base.start)}` +
+            `&end=${encodeURIComponent(base.end)}` +
+            `&className=${encodeURIComponent(base.className)}` +
+            `&single=${encodeURIComponent(single)}` +
+            `&multi=${encodeURIComponent(multi)}` +
+            `&essay=${encodeURIComponent(essay)}` +
+            `&building=${encodeURIComponent(base.building)}` +
+            `&floor=${encodeURIComponent(base.floor)}` +
+            `&room=${encodeURIComponent(base.room)}`;
+        fetch(url, { method: 'POST', headers: authHeaders() })
+            .then(res => {
+                if (res.ok) {
+                    alert('随机组卷发布成功！已随机不重复分配座位和考号。');
+                    loadTeacherExams();
+                } else return res.text().then(t => { throw new Error(t); });
+            })
+            .catch(err => alert('发布失败：' + err.message));
+    }
+
+    // ================= 生成试卷打印 =================
+    function loadPaperPreview() {
+        const examId = document.getElementById('print_examId').value;
+        const area = document.getElementById('paperPrintArea');
+        if (!examId) {
+            area.innerHTML = '<p style="color:#999; text-align:center;">请选择试卷后预览打印内容</p>';
+            return;
+        }
+        area.innerHTML = '<p style="color:#666; text-align:center;">正在加载试卷...</p>';
+
+        fetch(`${API_BASE}/exam/paper-detail?examId=${examId}`, { headers: authHeaders() })
+            .then(res => {
+                if (!res.ok) return res.text().then(t => { throw new Error(t); });
+                return res.json();
+            })
+            .then(data => {
+                area.innerHTML = buildPaperHtml(data);
+            })
+            .catch(err => {
+                area.innerHTML = `<p style="color:red; text-align:center;">加载失败：${escapeHtml(err.message)}</p>`;
+            });
+    }
+
+    function buildPaperHtml(exam) {
+        const fmtTime = t => t ? String(t).replace('T', ' ').substring(0, 16) : '-';
+        const startStr = fmtTime(exam.startTime);
+        const endStr = fmtTime(exam.endTime);
+        const questions = exam.questions || [];
+
+        let html = `
+            <div class="paper-header">
+                <h1>${escapeHtml(exam.examName || '试卷')}</h1>
+                <div class="paper-time">考试时间：${escapeHtml(startStr)} 至 ${escapeHtml(endStr)}</div>
+                <div class="paper-info">
+                    <span>考试班级：${escapeHtml(exam.className || '-')}</span>
+                    <span>总分：${exam.totalScore == null ? 0 : exam.totalScore} 分</span>
+                    <span>姓名：____________</span>
+                    <span>考号：____________</span>
+                    <span>座位号：________</span>
+                </div>
+            </div>
+        `;
+
+        questions.forEach((q, idx) => {
+            const typeName = TYPE_LABEL[q.type] || q.type;
+            const score = q.score == null ? 0 : q.score;
+            html += `<div class="paper-q-item">
+                <div class="paper-q-title">${idx + 1}. [${typeName}]（${score}分）${escapeHtml(q.content || '')}</div>`;
+
+            if (q.type === 'SINGLE' || q.type === 'MULTIPLE' || q.type === 'JUDGE') {
+                let opts = q.options;
+                if (!opts && q.type === 'JUDGE') opts = 'A.正确,B.错误';
+                if (opts) {
+                    html += `<div class="paper-q-options">`;
+                    opts.split(',').forEach((opt, i) => {
+                        let trimmed = opt.trim();
+                        let val = trimmed.match(/^[A-Z]/) ? trimmed.charAt(0) : String.fromCharCode(65 + i);
+                        html += `<div class="paper-q-option">${val}. ${escapeHtml(trimmed.replace(/^[A-Z][.、．\s]*/, ''))}</div>`;
+                    });
+                    html += `</div>`;
+                }
+                html += `<div style="margin-top:4px;">答案：（　　　）</div>`;
+            } else {
+                html += `<div class="paper-essay-space"></div>`;
+            }
+
+            html += `</div>`;
+        });
+
+        return html;
+    }
+
+    function printPaper() {
+        const examId = document.getElementById('print_examId').value;
+        if (!examId) { alert('请先选择要打印的试卷'); return; }
+        const area = document.getElementById('paperPrintArea');
+        const content = area.innerHTML;
+        if (!content || content.includes('请选择试卷后预览打印内容') || content.includes('正在加载试卷')) {
+            alert('请等待试卷加载完成后再打印');
+            return;
+        }
+
+        const win = window.open('', '_blank', 'width=950,height=750');
+        if (!win) { alert('浏览器阻止了打印窗口，请允许弹出窗口后重试'); return; }
+
+        win.document.write(`<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>试卷打印</title>
+<style>
+    body { font-family: 'SimSun', 'Microsoft YaHei', serif; padding: 30px 40px; line-height: 1.9; color: #000; }
+    h1 { text-align: center; font-size: 26px; margin: 0 0 8px; }
+    .paper-time { text-align: center; font-size: 16px; margin-bottom: 10px; }
+    .paper-info { display: flex; justify-content: space-between; font-size: 14px; border-bottom: 1px solid #000; padding-bottom: 10px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    .paper-q-item { margin-bottom: 20px; page-break-inside: avoid; }
+    .paper-q-title { font-weight: bold; margin-bottom: 6px; }
+    .paper-q-options { margin-left: 22px; }
+    .paper-q-option { margin-bottom: 4px; }
+    .paper-essay-space { border: 1px dashed #999; height: 130px; margin-top: 10px; border-radius: 4px; }
+    @media print {
+        body { padding: 0; }
+        .paper-q-item { page-break-inside: avoid; }
+    }
+</style>
+</head>
+<body>${content}</body>
+</html>`);
+        win.document.close();
+        win.focus();
+        setTimeout(() => { win.print(); }, 300);
+    }
+
+    // ================= 一般老师：批改试卷 =================
+    function loadSubjectiveQuestions() {
+        const examName = document.getElementById('g_examId').value;
+        if (!examName) { alert('请先选择考试名称'); return; }
+        fetch(`${API_BASE}/grade/subjective-questions?examName=${encodeURIComponent(examName)}`, { headers: authHeaders() })
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    if (!data.data || data.data.length === 0) {
+                        alert('该场考试没有主观题需要批改！');
+                        document.getElementById('questionSelectDiv').style.display = 'none';
+                        document.getElementById('gradingList').innerHTML = '';
+                        return;
+                    }
+                    let select = document.getElementById('g_questionId');
+                    let opts = '';
+                    data.data.forEach(q => {
+                        opts += `<option value="${q.id}">[${TYPE_LABEL[q.type] || q.type}] ${escapeHtml(q.content.substring(0, 25))}... (${q.score}分)</option>`;
+                    });
+                    select.innerHTML = opts;
+                    document.getElementById('questionSelectDiv').style.display = 'flex';
+                    document.getElementById('gradingList').innerHTML = '';
+                } else alert(data.message);
+            })
+            .catch(err => alert('加载主观题失败：' + err.message));
+    }
+
+    function loadPendingAnswers() {
+        const examName = document.getElementById('g_examId').value;
+        const questionId = document.getElementById('g_questionId').value;
+        if (!examName) { alert('请先选择考试名称'); return; }
+        fetch(`${API_BASE}/grade/pending?examName=${encodeURIComponent(examName)}&questionId=${questionId}`, { headers: authHeaders() })
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    let html = `<table><tr><th>学生ID</th><th>作答内容</th><th>系统当前得分</th><th>打分操作</th></tr>`;
+                    if (!data.data || data.data.length === 0) {
+                        html += `<tr><td colspan="4" style="text-align:center;">暂无学生作答该题</td></tr>`;
+                    } else {
+                        data.data.forEach(r => {
+                            html += `<tr>
+                                <td>${r.studentId}</td>
+                                <td style="white-space:pre-wrap;">${escapeHtml(r.studentAnswer || '未作答')}</td>
+                                <td>${r.score == null ? 0 : r.score}</td>
+                                <td>
+                                    <input type="number" id="score_${r.studentId}" style="width:70px; padding:5px;" min="0" placeholder="分数">
+                                    <button class="btn btn-success" onclick="submitGrade('${escapeStr(examName)}', ${r.studentId}, ${questionId})">评分</button>
+                                </td>
+                            </tr>`;
+                        });
+                    }
+                    html += `</table>`;
+                    document.getElementById('gradingList').innerHTML = html;
+                } else {
+                    document.getElementById('gradingList').innerHTML = '';
+                    alert(data.message);
+                }
+            })
+            .catch(err => alert('查询作答失败：' + err.message));
+    }
+
+    function submitGrade(examName, studentId, questionId) {
+        let scoreStr = document.getElementById(`score_${studentId}`).value;
+        if (scoreStr === '') { alert('请输入分数'); return; }
+        let score = Number(scoreStr);
+        if (isNaN(score) || score < 0) { alert('分数必须为非负数字'); return; }
+        fetch(`${API_BASE}/grade/submit-score?examName=${encodeURIComponent(examName)}&studentId=${studentId}&questionId=${questionId}&score=${score}`, {
+            method: 'POST', headers: authHeaders()
+        })
+            .then(res => res.json())
+            .then(data => { alert(data.message); loadPendingAnswers(); })
+            .catch(err => alert('打分失败：' + err.message));
+    }
+
+    // ================= 一般老师：成绩管理 =================
+    function loadClassScores() {
+        const examName = document.getElementById('s_examId').value;
+        if (!examName) { alert('请先选择考试名称'); return; }
+        fetch(`${API_BASE}/grade/class?examName=${encodeURIComponent(examName)}`, { headers: authHeaders() })
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    let tbody = document.querySelector('#scoreTable tbody');
+                    tbody.innerHTML = '';
+                    if (!data.data || data.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">暂无成绩</td></tr>';
+                        return;
+                    }
+                    let rows = '';
+                    data.data.forEach(s => {
+                        let status = s.isPublished ? '<span style="color:green;">已发布</span>' : '<span style="color:red;">未发布</span>';
+                        rows += `<tr>
+                            <td>${s.studentId}</td>
+                            <td>${escapeHtml(s.studentName || '-')}</td>
+                            <td>${s.objectiveScore == null ? 0 : s.objectiveScore}</td>
+                            <td>${s.subjectiveScore == null ? 0 : s.subjectiveScore}</td>
+                            <td><b>${s.totalScore == null ? 0 : s.totalScore}</b></td>
+                            <td>${status}</td>
+                            <td><button class="btn btn-danger" onclick="adjustScore(${s.studentId}, '${escapeStr(examName)}')">复核调整</button></td>
+                        </tr>`;
+                    });
+                    tbody.innerHTML = rows;
+                } else alert(data.message);
+            })
+            .catch(err => alert('加载成绩失败：' + err.message));
+    }
+
+    function adjustScore(studentId, examName) {
+        let newScore = prompt("请输入复核调整后的【总分】：");
+        if (newScore === null) return;
+        if (newScore.trim() === '' || isNaN(Number(newScore)) || Number(newScore) < 0) {
+            alert("请输入合法的非负数字"); return;
+        }
+        let reason = prompt("请输入调整原因（必须填写）：");
+        if (!reason || !reason.trim()) { alert("必须填写原因！"); return; }
+        fetch(`${API_BASE}/grade/adjust-score?examName=${encodeURIComponent(examName)}&studentId=${studentId}&newTotalScore=${Number(newScore)}&reason=${encodeURIComponent(reason)}`, {
+            method: 'POST', headers: authHeaders()
+        })
+            .then(res => res.json())
+            .then(data => { alert(data.message); loadClassScores(); })
+            .catch(err => alert('调整失败：' + err.message));
+    }
+
+    function loadStatistics() {
+        const examName = document.getElementById('s_examId').value;
+        if (!examName) { alert('请先选择考试名称'); return; }
+        fetch(`${API_BASE}/grade/statistics?examName=${encodeURIComponent(examName)}`, { headers: authHeaders() })
+            .then(r => r.json())
+            .then(data => {
+                const area = document.getElementById('statisticsArea');
+                if (data.code === 200 && data.data && data.data.count > 0) {
+                    area.style.display = 'block';
+                    area.innerHTML = renderStatisticsHtml(data.data) + `
+                        <div class="stat-section-title">🤖 AI 班级学情与教学建议</div>
+                        <div class="ai-teaching-box">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                                <span style="font-weight:bold; color:#389e0d;">基于本班考试数据的 AI 教学诊断报告</span>
+                                <button class="btn" style="padding:4px 10px; font-size:12px; background:#722ed1;" onclick="loadStatisticsAi()">🔄 重新生成 AI 分析</button>
+                            </div>
+                            <div id="aiTeachingContent">正在调用大模型分析本班薄弱点与教学建议，请稍候...</div>
+                        </div>`;
+                    loadStatisticsAi();
+                } else {
+                    area.style.display = 'none';
+                    alert("暂无统计数据");
+                }
+            })
+            .catch(err => alert('加载统计失败：' + err.message));
+    }
+
+    function loadStatisticsAi() {
+        const examName = document.getElementById('s_examId').value;
+        if (!examName) return;
+        const box = document.getElementById('aiTeachingContent');
+        if (!box) return;
+        box.innerHTML = '正在调用大模型分析本班薄弱点、最低得分率题目及教学建议，请稍候...';
+
+        fetch(`${API_BASE}/grade/statistics-ai?examName=${encodeURIComponent(examName)}`, { headers: authHeaders() })
+            .then(res => res.json())
+            .then(data => {
+                if (data.code !== 200 || !data.data) {
+                    box.innerHTML = `<span style="color:red;">AI 分析加载失败：${escapeHtml(data.message || '未知错误')}</span>`;
+                    return;
+                }
+                const text = data.data.analysis || '';
+                const isAi = data.data.source === 'AI';
+                const badgeCls = isAi ? 'ai-badge-ai' : 'ai-badge-local';
+                const badgeTxt = isAi ? '大模型分析' : '本地智能分析';
+                box.innerHTML = `<div style="margin-bottom:8px; font-weight:bold; color:#389e0d;">教学诊断报告 <span class="ai-badge ${badgeCls}">${badgeTxt}</span></div>` +
+                    renderSimpleMarkdown(text);
+            })
+            .catch(err => {
+                box.innerHTML = `<span style="color:red;">AI 分析请求失败：${escapeHtml(err.message)}</span>`;
+            });
+    }
+
+    function renderSimpleMarkdown(md) {
+        if (!md) return '';
+        let html = escapeHtml(md);
+        html = html.replace(/^###\s*(.+)$/gm, '<h3>$1</h3>');
+        html = html.replace(/^##\s*(.+)$/gm, '<h3>$1</h3>');
+        html = html.replace(/^#\s*(.+)$/gm, '<h3>$1</h3>');
+        html = html.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+        html = html.replace(/^\s*-\s+(.+)$/gm, '<li>$1</li>');
+        html = html.replace(/(<li>.*<\/li>\s*)+/g, m => '<ul>' + m + '</ul>');
+        html = html.replace(/\n/g, '<br>');
+        html = html.replace(/(<\/h3>|<\/ul>|<\/li>)<br>/g, '$1');
+        return html;
+    }
+
+    function renderStatisticsHtml(d) {
+        const avg = (typeof d.avg === 'number') ? d.avg.toFixed(1) : d.avg;
+        const totalPossible = d.totalPossibleScore == null ? '-' : d.totalPossibleScore;
+        let html = `
+            <div class="stat-section-title">📈 成绩总览</div>
+            <div class="overview-grid">
+                <div class="overview-card"><div class="val">${d.count}</div><div class="lbl">参考人数</div></div>
+                <div class="overview-card"><div class="val">${avg}</div><div class="lbl">平均分</div></div>
+                <div class="overview-card"><div class="val">${d.max}</div><div class="lbl">最高分</div></div>
+                <div class="overview-card"><div class="val">${d.min}</div><div class="lbl">最低分</div></div>
+                <div class="overview-card"><div class="val">${d.passRate}</div><div class="lbl">及格率</div></div>
+                <div class="overview-card"><div class="val">${totalPossible}</div><div class="lbl">试卷总分</div></div>
+            </div>
+        `;
+        const segLabels = ['0-59', '60-69', '70-79', '80-89', '90-100'];
+        const segColors = ['#f5222d', '#fa8c16', '#faad14', '#1890ff', '#52c41a'];
+        const segs = d.segments || [0, 0, 0, 0, 0];
+        html += `<div class="segment-box"><div style="font-weight:bold; margin-bottom:10px; font-size:14px;">分数段分布</div>`;
+        segs.forEach((cnt, i) => {
+            const pct = d.count > 0 ? (cnt * 100 / d.count).toFixed(1) : 0;
+            html += `<div class="segment-row">
+                <div class="segment-label">${segLabels[i]}</div>
+                <div class="segment-bar-bg"><div class="segment-bar-fill" style="width:${pct}%; background:${segColors[i]};"></div></div>
+                <div class="segment-count">${cnt} 人 (${pct}%)</div>
+            </div>`;
+        });
+        html += `</div>`;
+
+        const qStats = d.questionStats || [];
+        const objQuestions = qStats.filter(q => q.objective);
+        const subjQuestions = qStats.filter(q => !q.objective);
+
+        html += `<div class="stat-section-title">🎯 客观题正确率统计</div>`;
+        if (objQuestions.length === 0) {
+            html += `<p style="color:#999; font-size:13px;">本场考试没有客观题。</p>`;
+        } else {
+            html += `<table>
+                <thead>
+                <tr>
+                    <th style="width:50px;">题号</th>
+                    <th style="width:80px;">题型</th>
+                    <th>题干</th>
+                    <th style="width:60px;">分值</th>
+                    <th style="width:90px;">答对人数</th>
+                    <th style="width:200px;">正确率</th>
+                </tr>
+                </thead>
+                <tbody>`;
+            objQuestions.forEach(q => {
+                const rateVal = Number(q.correctRateValue || 0);
+                const rateCls = rateVal >= 80 ? 'rate-high' : (rateVal >= 60 ? 'rate-mid' : 'rate-low');
+                html += `<tr>
+                    <td>${q.index}</td>
+                    <td>${TYPE_LABEL[q.type] || q.type}</td>
+                    <td title="标准答案：${escapeHtml(q.standardAnswer || '-')}">${escapeHtml(q.content)}</td>
+                    <td>${q.maxScore}</td>
+                    <td>${q.correctCount} / ${d.count}</td>
+                    <td>
+                        <span class="rate-bar-bg"><span class="rate-bar-fill ${rateCls}" style="width:${rateVal}%; display:block;"></span></span>
+                        <b>${q.correctRate}</b>
+                    </td>
+                </tr>`;
+            });
+            html += `</tbody></table>`;
+        }
+
+        html += `<div class="stat-section-title">✍️ 主观题得分情况</div>`;
+        if (subjQuestions.length === 0) {
+            html += `<p style="color:#999; font-size:13px;">本场考试没有主观题。</p>`;
+        } else {
+            html += `<table>
+                <thead>
+                <tr>
+                    <th style="width:50px;">题号</th>
+                    <th style="width:80px;">题型</th>
+                    <th>题干</th>
+                    <th style="width:60px;">分值</th>
+                    <th style="width:80px;">已答/参考</th>
+                    <th style="width:70px;">平均分</th>
+                    <th style="width:60px;">最高</th>
+                    <th style="width:60px;">最低</th>
+                    <th style="width:160px;">得分率</th>
+                </tr>
+                </thead>
+                <tbody>`;
+            subjQuestions.forEach(q => {
+                const rateVal = Number(q.scoreRateValue || 0);
+                const rateCls = rateVal >= 80 ? 'rate-high' : (rateVal >= 60 ? 'rate-mid' : 'rate-low');
+                const details = q.scoreDetails || [];
+                let detailRows = '';
+                details.forEach(st => {
+                    detailRows += `<tr>
+                        <td>${escapeHtml(st.studentName || '-')} (${escapeHtml(st.username || st.studentId)})</td>
+                        <td><b>${st.score} / ${q.maxScore}</b></td>
+                        <td style="white-space:pre-wrap;">${escapeHtml(st.studentAnswer || '未作答')}</td>
+                    </tr>`;
+                });
+                html += `<tr>
+                    <td>${q.index}</td>
+                    <td>${TYPE_LABEL[q.type] || q.type}</td>
+                    <td>
+                        ${escapeHtml(q.content)}
+                        <details class="subjective-details">
+                            <summary>查看学生得分明细（共 ${details.length} 人）</summary>
+                            <table>
+                                <thead><tr><th>学生</th><th>得分</th><th>作答内容</th></tr></thead>
+                                <tbody>${detailRows || '<tr><td colspan="3">暂无作答</td></tr>'}</tbody>
+                            </table>
+                        </details>
+                    </td>
+                    <td>${q.maxScore}</td>
+                    <td>${q.answeredCount} / ${d.count}</td>
+                    <td><b>${q.avgScore}</b></td>
+                    <td>${q.maxObtained}</td>
+                    <td>${q.minObtained}</td>
+                    <td>
+                        <span class="rate-bar-bg"><span class="rate-bar-fill ${rateCls}" style="width:${rateVal}%; display:block;"></span></span>
+                        <b>${q.scoreRate}</b>
+                    </td>
+                </tr>`;
+            });
+            html += `</tbody></table>`;
+        }
+        return html;
+    }
+
+    function publishScores() {
+        const examName = document.getElementById('s_examId').value;
+        if (!examName) { alert('请先选择考试名称'); return; }
+        if (!confirm("确定发布成绩？发布后学生端即可查询。")) return;
+        fetch(`${API_BASE}/grade/publish-score?examName=${encodeURIComponent(examName)}`, { method: 'POST', headers: authHeaders() })
+            .then(res => res.json())
+            .then(data => { alert(data.message); loadClassScores(); })
+            .catch(err => alert('发布失败：' + err.message));
+    }
+
+    function exportScores() {
+        const examName = document.getElementById('s_examId').value;
+        if (!examName) { alert('请先选择考试名称'); return; }
+        fetch(`${API_BASE}/grade/export?examName=${encodeURIComponent(examName)}`, { headers: authHeaders() })
+            .then(res => {
+                if (!res.ok) return res.text().then(t => { throw new Error(t); });
+                return res.blob();
+            })
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${examName}_成绩表.xlsx`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+            })
+            .catch(err => alert('导出失败：' + err.message));
+    }
+
+    onQuestionTypeChange();
+    loadCourses();
+    loadTeacherExams();
+</script>
+</body>
+</html>

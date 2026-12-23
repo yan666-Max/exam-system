@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+spring:
+  # 允许用项目根目录下的 application-local.yml 覆盖本地凭据；该文件已被 .gitignore 排除
+  config:
+    import: optional:file:./application-local.yml
+  datasource:
+    url: jdbc:mysql://localhost:3306/exam_system?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true
+    username: ${DB_USERNAME:root}
+    # 仓库中不保存真实密码：本地写在 application-local.yml，或通过环境变量 DB_PASSWORD 注入
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    # 关闭 SQL 日志可显著降低运行开销（需要排查 SQL 时临时改回 true）
+    show-sql: false
+    # 关闭 Open Session In View，避免请求期间长时间占用数据库连接
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        dialect: org.hibernate.dialect.MySQLDialect
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+# AI 学情分析配置
+# 支持 OpenAI 兼容接口（如 DeepSeek、通义千问、OpenAI）
+# 不填 api-key 时自动使用本地智能分析（无需联网也能用）
+ai:
+  api-key: ${AI_API_KEY:}
+  api-url: ${AI_API_URL:https://api.deepseek.com/chat/completions}
+  model: ${AI_MODEL:deepseek-chat}

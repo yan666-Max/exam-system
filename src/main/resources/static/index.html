@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>在线考试系统 - 登录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f0f2f5;
+            color: #333;
+        }
+
+        /* ================= 顶部导航 ================= */
+        .top-header {
+            height: 72px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 8%;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            z-index: 10;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #1890ff, #096dd9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: bold;
+            font-size: 20px;
+            box-shadow: 0 4px 10px rgba(24, 144, 255, 0.35);
+        }
+
+        .brand-text h1 {
+            font-size: 19px;
+            color: #1f2d3d;
+            letter-spacing: 0.5px;
+        }
+
+        .brand-text p {
+            font-size: 11px;
+            color: #8c98a4;
+            letter-spacing: 0.3px;
+            margin-top: 2px;
+        }
+
+        .header-right a {
+            color: #1890ff;
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.2s;
+        }
+
+        .header-right a:hover {
+            color: #096dd9;
+        }
+
+        /* ================= 主视觉区 ================= */
+        .hero-section {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 40px 8%;
+            min-height: 620px;
+            overflow: hidden;
+            /* 背景图 + 渐变兜底 */
+            background-color: #14213d;
+            background-image:
+                    linear-gradient(100deg, rgba(10, 25, 55, 0.86) 0%, rgba(16, 42, 86, 0.65) 50%, rgba(10, 25, 55, 0.78) 100%),
+                    url('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .hero-slogan {
+            color: #ffffff;
+            max-width: 560px;
+            z-index: 2;
+            user-select: none;
+        }
+
+        .hero-slogan h2 {
+            font-size: 52px;
+            font-weight: 800;
+            letter-spacing: 14px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+            margin-bottom: 18px;
+        }
+
+        .hero-slogan .divider-line {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 18px;
+            letter-spacing: 4px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .hero-slogan .divider-line::before,
+        .hero-slogan .divider-line::after {
+            content: "";
+            height: 1px;
+            width: 70px;
+            background: rgba(255, 255, 255, 0.65);
+        }
+
+        .hero-desc {
+            margin-top: 22px;
+            font-size: 14px;
+            line-height: 1.8;
+            color: rgba(255, 255, 255, 0.78);
+            letter-spacing: 1px;
+        }
+
+        /* ================= 登录卡片 ================= */
+        .login-card {
+            width: 400px;
+            background: #ffffff;
+            border-radius: 6px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+            padding: 30px 30px 22px;
+            z-index: 2;
+        }
+
+        .login-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .login-card-header h3 {
+            font-size: 18px;
+            color: #222;
+            font-weight: bold;
+        }
+
+        .login-card-header a {
+            font-size: 13px;
+            color: #1890ff;
+            text-decoration: none;
+        }
+
+        .login-card-header a:hover {
+            text-decoration: underline;
+        }
+
+        /* 输入框样式 */
+        .input-group {
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        .input-group .icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            color: #9aa5b1;
+            pointer-events: none;
+        }
+
+        .input-group input {
+            width: 100%;
+            height: 42px;
+            padding: 0 38px 0 36px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #333;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background: #fff;
+        }
+
+        .input-group input::placeholder {
+            color: #b0b8c4;
+        }
+
+        .input-group input:focus {
+            border-color: #1890ff;
+            box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.15);
+        }
+
+        .toggle-pwd {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #9aa5b1;
+            font-size: 13px;
+            user-select: none;
+        }
+
+        .toggle-pwd:hover {
+            color: #1890ff;
+        }
+
+        /* 验证码行 */
+        .captcha-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .captcha-row .input-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        .captcha-box {
+            width: 110px;
+            height: 42px;
+            border-radius: 4px;
+            background: #f5f7fa;
+            border: 1px solid #dcdfe6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #captchaCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* 登录按钮 */
+        .login-btn {
+            width: 100%;
+            height: 42px;
+            border: none;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #1890ff, #40a9ff);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 500;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+
+        .login-btn:hover {
+            opacity: 0.92;
+        }
+
+        .login-btn:active {
+            transform: scale(0.99);
+        }
+
+        .login-btn:disabled {
+            background: #a0cfff;
+            cursor: not-allowed;
+        }
+
+        .forgot-row {
+            text-align: right;
+            margin-top: 10px;
+            margin-bottom: 14px;
+        }
+
+        .forgot-row a {
+            font-size: 12px;
+            color: #1890ff;
+            text-decoration: none;
+        }
+
+        /* 卡片底部提示区 */
+        .tips-panel {
+            background: #f0f7ff;
+            border: 1px solid #d6e8ff;
+            border-radius: 4px;
+            padding: 12px 14px;
+            font-size: 12px;
+            color: #4a5568;
+            line-height: 1.75;
+        }
+
+        .tips-panel .tips-title {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 4px;
+        }
+
+        .tips-panel p {
+            margin: 0;
+        }
+
+        /* ================= 底部页脚 ================= */
+        .footer {
+            background: #1e222d;
+            color: #b8c0cc;
+            padding: 28px 8%;
+            font-size: 13px;
+        }
+
+        .footer-inner {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 24px;
+        }
+
+        .footer-col h4 {
+            color: #fff;
+            font-size: 14px;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .footer-col p {
+            margin-bottom: 6px;
+            color: #9aa4b2;
+        }
+
+        .footer-col a {
+            display: block;
+            color: #9aa4b2;
+            text-decoration: none;
+            margin-bottom: 6px;
+            transition: color 0.2s;
+        }
+
+        .footer-col a:hover {
+            color: #40a9ff;
+        }
+
+        /* ================= 响应式 ================= */
+        @media (max-width: 960px) {
+            .hero-section {
+                flex-direction: column;
+                justify-content: center;
+                gap: 36px;
+                padding: 40px 20px;
+            }
+
+            .hero-slogan {
+                text-align: center;
+            }
+
+            .hero-slogan h2 {
+                font-size: 36px;
+                letter-spacing: 8px;
+            }
+
+            .hero-slogan .divider-line {
+                justify-content: center;
+            }
+
+            .login-card {
+                width: 100%;
+                max-width: 400px;
+            }
+
+            .brand-text p {
+                display: none;
+            }
+
+            .footer-inner {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<header class="top-header">
+    <div class="brand">
+        <div class="brand-logo">考</div>
+        <div class="brand-text">
+            <h1>高等学校在线考试与教学分析平台</h1>
+            <p>ONLINE EXAMINATION AND TEACHING ANALYSIS PLATFORM</p>
+        </div>
+    </div>
+    <div class="header-right">
+        <a href="/index.html">‹ 返回首页</a>
+    </div>
+</header>
+
+<!-- 主视觉区 -->
+<main class="hero-section">
+    <div class="hero-slogan">
+        <h2>严谨 公平</h2>
+        <div class="divider-line">智能组卷 · 在线监考 · 学情分析</div>
+        <p class="hero-desc">
+            支持题库建设、随机/手动组卷、随机排座与准考证打印、防切屏在线考试、
+            自动与人工阅卷、成绩统计以及 AI 学情诊断与教学建议。
+        </p>
+    </div>
+
+    <div class="login-card">
+        <div class="login-card-header">
+            <h3>用户登录</h3>
+            <a href="javascript:void(0)" onclick="fillDemoAccount()">填入演示账号 ></a>
+        </div>
+
+        <div class="input-group">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <input type="text" id="username" placeholder="请输入账号（学号/工号/用户名）" autocomplete="username">
+        </div>
+
+        <div class="input-group">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <input type="password" id="password" placeholder="请输入密码" autocomplete="current-password">
+            <span class="toggle-pwd" onclick="togglePassword()" id="togglePwdText">显示</span>
+        </div>
+
+        <div class="captcha-row">
+            <div class="input-group">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+                <input type="text" id="captchaInput" placeholder="请输入验证码" maxlength="4" autocomplete="off">
+            </div>
+            <div class="captcha-box" title="点击刷新验证码" onclick="refreshCaptcha()">
+                <canvas id="captchaCanvas" width="110" height="42"></canvas>
+            </div>
+        </div>
+
+        <button class="login-btn" id="loginBtn" onclick="login()">登 录</button>
+
+        <div class="forgot-row">
+            <a href="javascript:void(0)" onclick="alert('请联系管理员或任课教师重置密码。')">忘记密码？</a>
+        </div>
+
+        <div class="tips-panel">
+            <div class="tips-title">登录注意事项：</div>
+            <p>1. 学生账号为学号/用户名（如 student1、249050123），不是姓名；</p>
+            <p>2. 演示账号密码默认统一为 123456：管理员 admin，出题老师 teacher，一般老师 teacher2，学生 student1；</p>
+            <p>3. 连续输错 5 次将锁定 10 分钟，可联系管理员解锁；</p>
+            <p>4. 登录成功后按角色自动进入管理员 / 教师 / 学生工作台。</p>
+        </div>
+    </div>
+</main>
+
+<!-- 底部页脚 -->
+<footer class="footer">
+    <div class="footer-inner">
+        <div class="footer-col">
+            <h4>在线考试系统 V2.0</h4>
+            <p>Copyright © 2026 在线考试与教学分析系统</p>
+            <p>课程设计项目 · Spring Boot + MySQL</p>
+        </div>
+        <div class="footer-col">
+            <h4>功能中心</h4>
+            <a href="/admin.html">管理员控制台</a>
+            <a href="/teacher.html">教师控制台</a>
+            <a href="/student.html">学生考试中心</a>
+        </div>
+        <div class="footer-col">
+            <h4>帮助与支持</h4>
+            <a href="javascript:void(0)" onclick="alert('请使用管理员分配的账号登录。')">平台说明</a>
+            <a href="javascript:void(0)" onclick="alert('如遇登录问题，请联系系统管理员。')">帮助中心</a>
+            <a href="javascript:void(0)" onclick="alert('技术支持：系统管理员')">联系我们</a>
+        </div>
+        <div class="footer-col">
+            <h4>系统能力</h4>
+            <p>智能组卷 · 随机排座 · 准考证打印</p>
+            <p>防切屏考试 · AI 学情分析 · 成绩导出</p>
+        </div>
+    </div>
+</footer>
+
+<script>
+    let captchaCode = '';
+
+    // 生成 4 位图形验证码
+    function refreshCaptcha() {
+        const canvas = document.getElementById('captchaCanvas');
+        const ctx = canvas.getContext('2d');
+        const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+        captchaCode = '';
+        for (let i = 0; i < 4; i++) {
+            captchaCode += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#f0f7ff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // 干扰线
+        for (let i = 0; i < 4; i++) {
+            ctx.strokeStyle = `rgba(${Math.random() * 150}, ${Math.random() * 150}, ${Math.random() * 150}, 0.35)`;
+            ctx.beginPath();
+            ctx.moveTo(Math.random() * canvas.width, Math.random() * canvas.height);
+            ctx.lineTo(Math.random() * canvas.width, Math.random() * canvas.height);
+            ctx.stroke();
+        }
+
+        // 绘制字符
+        const colors = ['#1890ff', '#722ed1', '#eb2f96', '#fa541c', '#13c2c2'];
+        for (let i = 0; i < 4; i++) {
+            ctx.save();
+            ctx.font = `bold ${22 + Math.floor(Math.random() * 4)}px Arial`;
+            ctx.fillStyle = colors[i % colors.length];
+            ctx.translate(18 + i * 22, 28);
+            ctx.rotate((Math.random() - 0.5) * 0.4);
+            ctx.fillText(captchaCode[i], 0, 0);
+            ctx.restore();
+        }
+    }
+
+    // 显示/隐藏密码
+    function togglePassword() {
+        const pwd = document.getElementById('password');
+        const txt = document.getElementById('togglePwdText');
+        if (pwd.type === 'password') {
+            pwd.type = 'text';
+            txt.innerText = '隐藏';
+        } else {
+            pwd.type = 'password';
+            txt.innerText = '显示';
+        }
+    }
+
+    // 快速填入演示账号（学生）
+    function fillDemoAccount() {
+        document.getElementById('username').value = 'student1';
+        document.getElementById('password').value = '123456';
+        document.getElementById('captchaInput').value = captchaCode;
+    }
+
+    // 登录逻辑
+    function login() {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const captchaInput = document.getElementById('captchaInput').value.trim();
+
+        if (!username || !password) {
+            alert('请输入账号和密码！');
+            return;
+        }
+        if (!captchaInput) {
+            alert('请输入验证码！');
+            return;
+        }
+        if (captchaInput.toUpperCase() !== captchaCode.toUpperCase()) {
+            alert('验证码错误，请重新输入！');
+            refreshCaptcha();
+            document.getElementById('captchaInput').value = '';
+            return;
+        }
+
+        const btn = document.getElementById('loginBtn');
+        btn.disabled = true;
+        btn.innerText = '登录中...';
+
+        const formData = new URLSearchParams();
+        formData.append('username', username);
+        formData.append('password', password);
+
+        fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        })
+            .then(res => {
+                if (!res.ok) {
+                    return res.text().then(text => { throw new Error(text || '登录失败'); });
+                }
+                return res.json();
+            })
+            .then(data => {
+                localStorage.setItem('user', JSON.stringify(data));
+                if (data.role === 'ADMIN') {
+                    window.location.href = '/admin.html';
+                } else if (data.role === 'TEACHER') {
+                    window.location.href = '/teacher.html';
+                } else {
+                    window.location.href = '/student.html';
+                }
+            })
+            .catch(err => {
+                alert('登录失败：' + err.message);
+                refreshCaptcha();
+                document.getElementById('captchaInput').value = '';
+                btn.disabled = false;
+                btn.innerText = '登 录';
+            });
+    }
+
+    // 回车快捷登录
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            login();
+        }
+    });
+
+    // 初始化验证码
+    refreshCaptcha();
+</script>
+</body>
+</html>

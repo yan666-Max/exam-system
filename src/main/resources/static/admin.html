@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员控制台 - 在线考试系统</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #eff6ff;
+            --success: #16a34a;
+            --warning: #f59e0b;
+            --danger: #dc2626;
+            --neutral: #64748b;
+            --purple: #7c3aed;
+            --ink: #0f172a;
+            --muted: #64748b;
+            --line: #e2e8f0;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --shadow: 0 10px 30px rgba(15, 23, 42, .08);
+            --radius: 14px;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Segoe UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 12% 10%, rgba(37, 99, 235, .12), transparent 32%),
+                radial-gradient(circle at 88% 8%, rgba(124, 58, 237, .10), transparent 28%),
+                var(--bg);
+            padding: 28px 20px 48px;
+        }
+
+        .container {
+            max-width: 1260px;
+            margin: 0 auto;
+            background: var(--card);
+            border: 1px solid rgba(226, 232, 240, .8);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            padding: 22px 28px;
+            background: linear-gradient(120deg, #1e3a8a 0%, #2563eb 52%, #3b82f6 100%);
+            color: #fff;
+        }
+        .brand { display: flex; align-items: center; gap: 14px; }
+        .brand-mark {
+            width: 42px; height: 42px; border-radius: 12px;
+            display: grid; place-items: center;
+            background: rgba(255,255,255,.18);
+            border: 1px solid rgba(255,255,255,.28);
+            font-size: 21px;
+        }
+        .brand h2 { margin: 0; font-size: 21px; letter-spacing: .5px; }
+        .brand p { margin: 3px 0 0; font-size: 12px; opacity: .78; }
+        .admin-meta { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+        .admin-badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 8px 14px; border-radius: 999px;
+            background: rgba(255,255,255,.16);
+            border: 1px solid rgba(255,255,255,.22);
+        }
+        .admin-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #86efac; box-shadow: 0 0 0 4px rgba(134,239,172,.2); }
+        #adminName { color: #fff; font-weight: 700; }
+
+        .tabs {
+            display: flex; gap: 4px; flex-wrap: wrap;
+            padding: 12px 20px 0;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--line);
+        }
+        .tab-btn {
+            position: relative;
+            padding: 12px 18px;
+            font-size: 14px; font-weight: 600;
+            cursor: pointer; border: none; background: none;
+            color: var(--muted);
+            border-radius: 10px 10px 0 0;
+            transition: color .18s, background .18s;
+        }
+        .tab-btn:hover { color: var(--primary); background: #eef2ff; }
+        .tab-btn.active { color: var(--primary); background: #fff; box-shadow: 0 -2px 10px rgba(15,23,42,.04); }
+        .tab-btn.active::after {
+            content: ''; position: absolute; left: 16px; right: 16px; bottom: -1px;
+            height: 3px; border-radius: 3px 3px 0 0; background: var(--primary);
+        }
+
+        .tab-content { display: none; padding: 26px 28px 30px; animation: fade .25s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+        .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+        .section-head h3 { margin: 0; font-size: 19px; }
+        .section-head p { margin: 5px 0 0; font-size: 12px; color: var(--muted); }
+
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 9px 15px; border: none; border-radius: 9px;
+            cursor: pointer; font-size: 13px; font-weight: 600;
+            color: #fff; background: var(--primary);
+            box-shadow: 0 3px 8px rgba(37,99,235,.18);
+            transition: transform .15s, box-shadow .15s, filter .15s;
+        }
+        .btn:hover { transform: translateY(-1px); filter: brightness(1.04); box-shadow: 0 5px 14px rgba(37,99,235,.25); }
+        .btn:active { transform: translateY(0); }
+        .btn-success { background: var(--success); box-shadow: 0 3px 8px rgba(22,163,74,.18); }
+        .btn-warning { background: var(--warning); box-shadow: 0 3px 8px rgba(245,158,11,.18); }
+        .btn-danger { background: var(--danger); box-shadow: 0 3px 8px rgba(220,38,38,.18); }
+        .btn-default { background: #e2e8f0; color: #334155; box-shadow: none; }
+        .btn-default:hover { background: #cbd5e1; }
+        .btn-sm { padding: 6px 10px; font-size: 12px; margin-right: 5px; border-radius: 7px; }
+
+        .panel {
+            background: #fff; border: 1px solid var(--line);
+            border-radius: var(--radius); padding: 18px;
+            margin-bottom: 18px;
+        }
+        .panel-title { font-size: 13px; font-weight: 700; color: #334155; margin: 0 0 14px; display: flex; align-items: center; gap: 8px; }
+        .panel-title::before { content: ''; width: 3px; height: 14px; border-radius: 2px; background: var(--primary); }
+
+        .form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+        .form-row .field { display: flex; flex-direction: column; }
+        .form-row label { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+        input, select {
+            padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 9px;
+            font-size: 13px; outline: none; min-width: 110px;
+            background: #fff; color: var(--ink);
+            transition: border-color .15s, box-shadow .15s;
+        }
+        input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+        .form-row .btn { min-height: 38px; }
+        .divider { height: 1px; background: var(--line); margin: 22px 0; }
+
+        .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+        table { width: 100%; border-collapse: collapse; background: #fff; }
+        th, td { padding: 11px 12px; text-align: left; font-size: 13px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+        th { background: #f8fafc; color: #475569; font-size: 12px; font-weight: 700; letter-spacing: .3px; }
+        tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: #f8fafc; }
+        td .btn-sm { margin-right: 5px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 14px; }
+        .stat-box {
+            position: relative; overflow: hidden;
+            background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+            padding: 18px 16px; text-align: left;
+            box-shadow: 0 2px 8px rgba(15,23,42,.03);
+        }
+        .stat-box::before {
+            content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+            background: var(--primary); opacity: .85;
+        }
+        .stat-box:nth-child(3n+2)::before { background: var(--success); }
+        .stat-box:nth-child(3n+3)::before { background: var(--purple); }
+        .stat-box .num { font-size: 26px; font-weight: 800; color: var(--ink); line-height: 1.2; }
+        .stat-box .label { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+        .config-group { border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 14px; overflow: hidden; }
+        .config-group h4 { margin: 0; padding: 12px 16px; background: #f8fafc; font-size: 14px; border-bottom: 1px solid var(--line); color: #334155; }
+        .config-item { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-bottom: 1px dashed #f1f5f9; }
+        .config-item:last-child { border-bottom: none; }
+        .config-item .desc { flex: 1; font-size: 13px; font-weight: 600; } .config-item .desc small { color: var(--muted); display: block; font-weight: 400; margin-top: 3px; }
+        .config-item input { width: 280px; }
+
+        .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; letter-spacing: .3px; }
+        .tag-ADMIN { background: #ede9fe; color: #6d28d9; }
+        .tag-TEACHER { background: #dbeafe; color: #1d4ed8; }
+        .tag-STUDENT { background: #dcfce7; color: #15803d; }
+        .tag-locked { background: #fee2e2; color: #b91c1c; }
+        .tag-normal { background: #f1f5f9; color: #475569; }
+
+        .mask { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: center; justify-content: center; z-index: 999; backdrop-filter: blur(3px); }
+        .modal { background: #fff; border-radius: 18px; padding: 26px; width: 420px; max-width: 90vw; box-shadow: 0 24px 60px rgba(15,23,42,.25); }
+        .modal h3 { margin: 0 0 18px; font-size: 18px; }
+        .modal .field { margin-bottom: 14px; }
+        .modal .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+        .modal .field input, .modal .field select { width: 100%; box-sizing: border-box; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+        @media (max-width: 720px) {
+            body { padding: 12px; }
+            .top-bar { flex-direction: column; align-items: flex-start; padding: 18px; }
+            .tab-content { padding: 20px 16px; }
+            .config-item { flex-direction: column; align-items: stretch; }
+            .config-item input { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="top-bar">
+        <div class="brand">
+            <div class="brand-mark">🎓</div>
+            <div>
+                <h2>管理员控制台</h2>
+                <p>在线考试系统 · 后台管理中心</p>
+            </div>
+        </div>
+        <div class="admin-meta">
+            <span class="admin-badge"><span class="dot"></span>当前管理员：<span id="adminName"></span></span>
+            <button class="btn btn-default" style="color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);box-shadow:none;" onclick="logout()">退出</button>
+        </div>
+    </div>
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tabOverview', this)">📊 系统概览</button>
+        <button class="tab-btn" onclick="switchTab('tabUsers', this)">👤 账号管理</button>
+        <button class="tab-btn" onclick="switchTab('tabConfigs', this)">⚙️ 系统参数</button>
+        <button class="tab-btn" onclick="switchTab('tabBackup', this)">💾 数据备份</button>
+        <button class="tab-btn" onclick="switchTab('tabLogs', this)">📜 操作日志</button>
+    </div>
+
+    <div id="tabOverview" class="tab-content active">
+        <div class="section-head">
+            <div><h3>系统数据概览</h3><p>关键业务数据实时统计</p></div>
+            <button class="btn" onclick="loadStats()">🔄 刷新统计</button>
+        </div>
+        <div class="stats-grid" id="statsGrid">加载中...</div>
+    </div>
+
+    <div id="tabUsers" class="tab-content">
+        <div class="section-head">
+            <div><h3>账号管理</h3><p>创建账号、筛选查询与权限维护</p></div>
+        </div>
+        <div class="panel">
+            <div class="panel-title">新建账号</div>
+            <div class="form-row">
+                <div class="field"><label>账号</label><input id="newUsername" placeholder="学号 / 工号"></div>
+                <div class="field"><label>密码</label><input id="newPassword" value="123456"></div>
+                <div class="field"><label>姓名</label><input id="newRealName" placeholder="真实姓名"></div>
+                <div class="field"><label>角色</label>
+                    <select id="newRole" onchange="toggleNewRoleInputs()">
+                        <option value="STUDENT">学生</option>
+                        <option value="TEACHER">教师</option>
+                        <option value="ADMIN">管理员</option>
+                    </select>
+                </div>
+                <div class="field" id="newClassField"><label>班级（学生必填）</label><input id="newClassName" placeholder="如：软件1班"></div>
+                <div class="field" id="newTeacherTypeField" style="display:none;">
+                    <label>教师类型</label>
+                    <select id="newTeacherType">
+                        <option value="EXAM_SETTER">出题老师</option>
+                        <option value="GENERAL">一般老师</option>
+                    </select>
+                </div>
+                <button class="btn btn-success" onclick="createUser()">➕ 创建账号</button>
+            </div>
+        </div>
+        <div class="divider"></div>
+        <div class="panel">
+            <div class="panel-title">查询筛选</div>
+            <div class="form-row">
+                <div class="field"><label>按角色筛选</label>
+                    <select id="filterRole" onchange="loadUsers()">
+                        <option value="ALL">全部</option><option value="STUDENT">学生</option>
+                        <option value="TEACHER">教师</option><option value="ADMIN">管理员</option>
+                    </select>
+                </div>
+                <div class="field"><label>关键字（账号 / 姓名）</label><input id="filterKeyword" onkeydown="if(event.key==='Enter')loadUsers()"></div>
+                <button class="btn" onclick="loadUsers()">🔍 搜索</button>
+                <button class="btn btn-default" onclick="resetUserFilter()">重置</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table id="userTable">
+                <thead><tr><th>ID</th><th>账号</th><th>姓名</th><th>角色</th><th>教师类型</th><th>班级</th><th>状态</th><th>失败次数</th><th>操作</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tabConfigs" class="tab-content">
+        <div class="section-head">
+            <div><h3>系统参数设置</h3><p>按分组维护系统配置项</p></div>
+            <button class="btn btn-success" onclick="saveConfigs()">💾 保存全部参数</button>
+        </div>
+        <div id="configArea">加载中...</div>
+    </div>
+
+    <div id="tabBackup" class="tab-content">
+        <div class="section-head">
+            <div><h3>数据备份</h3><p>导出系统数据备份并查看历史记录</p></div>
+        </div>
+        <div class="panel">
+            <div class="form-row">
+                <button class="btn btn-success" onclick="exportBackup('json')">⬇️ 导出 JSON 备份</button>
+                <button class="btn btn-warning" onclick="exportBackup('sql')">⬇️ 导出 SQL 备份</button>
+                <button class="btn" onclick="loadBackups()">🔄 刷新备份记录</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table id="backupTable">
+                <thead><tr><th>ID</th><th>文件名</th><th>格式</th><th>记录数</th><th>摘要</th><th>操作人</th><th>时间</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tabLogs" class="tab-content">
+        <div class="section-head">
+            <div><h3>管理员操作日志（最近 100 条）</h3><p>追踪后台关键操作记录</p></div>
+            <button class="btn" onclick="loadLogs()">🔄 刷新</button>
+        </div>
+        <div class="table-wrap">
+            <table id="logTable">
+                <thead><tr><th>ID</th><th>时间</th><th>操作人</th><th>操作</th><th>对象</th><th>详情</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="mask" id="editMask">
+    <div class="modal">
+        <h3>编辑账号</h3>
+        <input type="hidden" id="editId">
+        <div class="field"><label>账号</label><input id="editUsername"></div>
+        <div class="field"><label>姓名</label><input id="editRealName"></div>
+        <div class="field"><label>角色</label>
+            <select id="editRole" onchange="toggleEditRoleInputs()">
+                <option value="STUDENT">学生</option><option value="TEACHER">教师</option><option value="ADMIN">管理员</option>
+            </select>
+        </div>
+        <div class="field" id="editClassField"><label>班级</label><input id="editClassName" placeholder="如：软件1班"></div>
+        <div class="field" id="editTeacherTypeField" style="display:none;">
+            <label>教师类型</label>
+            <select id="editTeacherType">
+                <option value="EXAM_SETTER">出题老师</option>
+                <option value="GENERAL">一般老师</option>
+            </select>
+        </div>
+        <div class="field"><label>新密码（留空不修改）</label><input id="editPassword" type="password"></div>
+        <div class="modal-actions">
+            <button class="btn btn-default" onclick="closeEditModal()">取消</button>
+            <button class="btn btn-success" onclick="submitEditUser()">保存</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const USER = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!USER || USER.role !== 'ADMIN') { alert('请先以管理员身份登录！'); window.location.href = '/index.html'; }
+    document.getElementById('adminName').innerText = USER.realName || USER.name || USER.username || 'ADMIN';
+
+    function authHeaders(extra) {
+        const h = Object.assign({}, extra || {});
+        if (USER.id != null) h['X-User-Id'] = String(USER.id);
+        h['X-User-Role'] = 'ADMIN';
+        return h;
+    }
+    function logout() { if (confirm('确定退出登录吗？')) { localStorage.removeItem('user'); window.location.href = '/index.html'; } }
+    function escapeHtml(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function fmtTime(t) { return t ? String(t).replace('T', ' ') : '-'; }
+    function switchTab(tabId, el) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        if (el) el.classList.add('active');
+        document.getElementById(tabId).classList.add('active');
+        if (tabId === 'tabOverview') loadStats();
+        if (tabId === 'tabUsers') loadUsers();
+        if (tabId === 'tabConfigs') loadConfigs();
+        if (tabId === 'tabBackup') loadBackups();
+        if (tabId === 'tabLogs') loadLogs();
+    }
+
+    function loadStats() {
+        fetch('/api/admin/stats', { headers: authHeaders() })
+            .then(res => { if (!res.ok) return res.text().then(t => { throw new Error(t); }); return res.json(); })
+            .then(d => {
+                const items = [['总账号', d.totalUsers], ['学生', d.studentCount], ['教师', d.teacherCount], ['管理员', d.adminCount],
+                    ['课程', d.courseCount], ['题目', d.questionCount], ['试卷', d.paperCount], ['考试', d.examCount],
+                    ['答题', d.answerCount], ['成绩', d.scoreCount], ['参数', d.configCount], ['备份', d.backupCount], ['日志', d.logCount]];
+                document.getElementById('statsGrid').innerHTML = items.map(([label, num]) =>
+                    `<div class="stat-box"><div class="num">${num == null ? 0 : num}</div><div class="label">${label}</div></div>`).join('');
+            })
+            .catch(err => document.getElementById('statsGrid').innerHTML = `<div style="color:red;">加载失败：${escapeHtml(err.message)}</div>`);
+    }
+
+    function toggleNewRoleInputs() {
+        const role = document.getElementById('newRole').value;
+        document.getElementById('newClassField').style.display = role === 'STUDENT' ? 'flex' : 'none';
+        document.getElementById('newTeacherTypeField').style.display = role === 'TEACHER' ? 'flex' : 'none';
+    }
+    function toggleEditRoleInputs() {
+        const role = document.getElementById('editRole').value;
+        document.getElementById('editClassField').style.display = role === 'STUDENT' ? 'block' : 'none';
+        document.getElementById('editTeacherTypeField').style.display = role === 'TEACHER' ? 'block' : 'none';
+    }
+    function resetUserFilter() { document.getElementById('filterRole').value = 'ALL'; document.getElementById('filterKeyword').value = ''; loadUsers(); }
+
+    function loadUsers() {
+        const role = document.getElementById('filterRole').value;
+        const kw = document.getElementById('filterKeyword').value.trim();
+        const params = new URLSearchParams();
+        if (role && role !== 'ALL') params.append('role', role);
+        if (kw) params.append('keyword', kw);
+        fetch('/api/admin/users?' + params.toString(), { headers: authHeaders() })
+            .then(res => { if (!res.ok) return res.text().then(t => { throw new Error(t); }); return res.json(); })
+            .then(data => {
+                const tbody = document.querySelector('#userTable tbody');
+                tbody.innerHTML = '';
+                if (!data || data.length === 0) { tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#999;">暂无账号</td></tr>'; return; }
+                let rows = '';
+                data.forEach(u => {
+                    const statusTag = u.locked ? `<span class="tag tag-locked">已锁定</span>` : `<span class="tag tag-normal">正常</span>`;
+                    const isSelf = USER.id != null && String(USER.id) === String(u.id);
+                    const ttLabel = u.teacherType === 'EXAM_SETTER' ? '出题老师' : (u.teacherType === 'GENERAL' ? '一般老师' : '-');
+                    rows += `<tr>
+                        <td>${u.id}</td>
+                        <td>${escapeHtml(u.username)}${isSelf ? ' <span style="color:#722ed1;">(当前)</span>' : ''}</td>
+                        <td>${escapeHtml(u.realName || '-')}</td>
+                        <td><span class="tag tag-${u.role}">${u.role}</span></td>
+                        <td>${u.role === 'TEACHER' ? ttLabel : '-'}</td>
+                        <td>${escapeHtml(u.className || '-')}</td>
+                        <td>${statusTag}</td>
+                        <td>${u.failCount == null ? 0 : u.failCount}</td>
+                        <td>
+                            <button class="btn btn-sm" onclick='openEditModal(${JSON.stringify(u)})'>编辑</button>
+                            <button class="btn btn-sm btn-warning" onclick="resetPassword(${u.id}, '${escapeHtml(u.username)}')">重置密码</button>
+                            <button class="btn btn-sm btn-default" onclick="unlockUser(${u.id})">解锁</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteUser(${u.id}, '${escapeHtml(u.username)}')">删除</button>
+                        </td>
+                    </tr>`;
+                });
+                tbody.innerHTML = rows;
+            })
+            .catch(err => document.querySelector('#userTable tbody').innerHTML = `<tr><td colspan="9" style="color:red;text-align:center;">加载失败：${escapeHtml(err.message)}</td></tr>`);
+    }
+
+    function createUser() {
+        const username = document.getElementById('newUsername').value.trim();
+        const password = document.getElementById('newPassword').value.trim();
+        const realName = document.getElementById('newRealName').value.trim();
+        const role = document.getElementById('newRole').value;
+        const className = document.getElementById('newClassName').value.trim();
+        const teacherType = document.getElementById('newTeacherType').value;
+        if (!username) { alert('请输入账号'); return; }
+        if (!password) { alert('请输入密码'); return; }
+        if (role === 'STUDENT' && !className) { alert('学生必须填写班级'); return; }
+        const body = { username, password, realName, role, className: role === 'STUDENT' ? className : null, teacherType: role === 'TEACHER' ? teacherType : null, failCount: 0 };
+        fetch('/api/admin/user', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) })
+            .then(res => { if (!res.ok) return res.text().then(t => { throw new Error(t); }); return res.json(); })
+            .then(u => {
+                alert('账号创建成功：' + u.username);
+                document.getElementById('newUsername').value = ''; document.getElementById('newPassword').value = '123456';
+                document.getElementById('newRealName').value = ''; document.getElementById('newClassName').value = '';
+                loadUsers();
+            })
+            .catch(err => alert('创建失败：' + err.message));
+    }
+
+    function openEditModal(u) {
+        document.getElementById('editId').value = u.id;
+        document.getElementById('editUsername').value = u.username || '';
+        document.getElementById('editRealName').value = u.realName || '';
+        document.getElementById('editRole').value = u.role || 'STUDENT';
+        document.getElementById('editClassName').value = u.className || '';
+        document.getElementById('editTeacherType').value = u.teacherType || 'EXAM_SETTER';
+        document.getElementById('editPassword').value = '';
+        toggleEditRoleInputs();
+        document.getElementById('editMask').style.display = 'flex';
+    }
+    function closeEditModal() { document.getElementById('editMask').style.display = 'none'; }
+    function submitEditUser() {
+        const id = document.getElementById('editId').value;
+        const body = {
+            username: document.getElementById('editUsername').value.trim(),
+            realName: document.getElementById('editRealName').value.trim(),
+            role: document.getElementById('editRole').value,
+            className: document.getElementById('editClassName').value.trim(),
+            teacherType: document.getElementById('editTeacherType').value
+        };
+        const pwd = document.getElementById('editPassword').value.trim();
+        if (pwd) body.password = pwd;
+        fetch('/api/admin/user/' + id, { method: 'PUT', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) })
+            .then(res => { if (!res.ok) return res.text().then(t => { throw new Error(t); }); return res.json(); })
+            .then(() => { alert('保存成功'); closeEditModal(); loadUsers(); })
+            .catch(err => alert('保存失败：' + err.message));
+    }
+    function resetPassword(id, username) {
+        const pwd = prompt(`将账号【${username}】的密码重置为：`, '123456');
+        if (pwd === null) return;
+        if (!pwd.trim()) { alert('密码不能为空'); return; }
+        fetch(`/api/admin/user/${id}/reset-password?newPassword=${encodeURIComponent(pwd.trim())}`, { method: 'POST', headers: authHeaders() })
+            .then(res => { if (!res.ok) return res.text().then(t => { throw new Error(t); }); return res.json(); })
+            .then(() => { alert('密码已重置'); loadUsers(); })
+            .catch(err => alert('重置失败：' + err.message));
+    }
+    function unlockUser(id) {
+        fetch(`/api/admin/user/${id}/unlock`, { method: 'POST', headers: authHeaders() })
+            .then(res => { if (!res.ok) return res.text().then(t => { throw new Error(t); }); return res.json(); })
+            .then(() => { alert('账号已解锁'); loadUsers(); })
+            .catch(err => alert('解锁失败：' + err.message));
+    }
+    function deleteUser(id, username) {
+        if (!confirm(`确定删除账号【${username}】吗？`)) return;
+        fetch('/api/admin/user/' + id, { method: 'DELETE', headers: authHeaders() })
+            .then(res => { if (!res.ok) return res.text().then(t => { throw new Error(t); }); return res.json(); })
+            .then(() => { alert('账号已删除'); loadUsers(); })
+            .catch(err => alert('删除失败：' + err.message));
+    }
+
+    function loadConfigs() {
+        fetch('/api/admin/configs', { headers: authHeaders() })
+            .then(res => { if (!res.ok) return res.text().then(t => { throw new Error(t); }); return res.json(); })
+            .then(list => {
+                if (!list || list.length === 0) { document.getElementById('configArea').innerHTML = '<p style="color:#999;">暂无参数</p>'; return; }
+                const groups = {};
+                list.forEach(c => { const g = c.groupName || '其他'; if (!groups[g]) groups[g] = []; groups[g].push(c); });
+                let html = '';
+                Object.keys(groups).forEach(g => {
+                    html += `<div class="config-group"><h4>${escapeHtml(g)}</h4>`;
+                    groups[g].forEach(c => {
+                        html += `<div class="config-item"><div class="desc">${escapeHtml(c.configKey)}<small>${escapeHtml(c.description || '')}</small></div>
+                            <input data-key="${escapeHtml(c.configKey)}" value="${escapeHtml(c.configValue == null ? '' : c.configValue)}"></div>`;
+                    });
+                    html += `</div>`;
+                });
+                document.getElementById('configArea').innerHTML = html;
+            })
+            .catch(err => document.getElementById('configArea').innerHTML = `<p style="color:red;">加载失败：${escapeHtml(err.message)}</p>`);
+    }
+    function saveConfigs() {
+        const inputs = document.querySelectorAll('#configArea input[data-key]');
+        const values = {};
+        inputs.forEach(inp => { values[inp.getAttribute('data-key')] = inp.value; });
+        fetch('/api/admin/configs', { method: 'PUT', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(values) })
+            .then(res => { if (!res.ok) return res.text().then(t => { throw new Error(t); }); return res.json(); })
+            .then(data => alert(data.message || '保存成功'))
+            .catch(err => alert('保存失败：' + err.message));
+    }
+
+    function exportBackup(type) {
+        fetch(`/api/admin/backup/export?type=${type}`, { headers: authHeaders() })
+            .then(res => { if (!res.ok) return res.text().then(t => { throw new Error(t); }); return res.blob(); })
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const ts = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+                a.href = url; a.download = `exam_backup_${ts}.${type}`;
+                document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+                alert('备份已导出'); loadBackups();
+            })
+            .catch(err => alert('导出失败：' + err.message));
+    }
+    function loadBackups() {
+        fetch('/api/admin/backups', { headers: authHeaders() })
+            .then(res => { if (!res.ok) return res.text().then(t => { throw new Error(t); }); return res.json(); })
+            .then(list => {
+                const tbody = document.querySelector('#backupTable tbody'); tbody.innerHTML = '';
+                if (!list || list.length === 0) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999;">暂无备份记录</td></tr>'; return; }
+                let rows = '';
+                list.forEach(b => {
+                    rows += `<tr><td>${b.id}</td><td>${escapeHtml(b.fileName)}</td><td>${escapeHtml(b.backupType)}</td>
+                        <td>${b.totalRecords}</td><td>${escapeHtml(b.summary || '-')}</td><td>${escapeHtml(b.operatorName || '-')}</td><td>${fmtTime(b.createTime)}</td></tr>`;
+                });
+                tbody.innerHTML = rows;
+            })
+            .catch(err => document.querySelector('#backupTable tbody').innerHTML = `<tr><td colspan="7" style="color:red;text-align:center;">加载失败：${escapeHtml(err.message)}</td></tr>`);
+    }
+    function loadLogs() {
+        fetch('/api/admin/logs', { headers: authHeaders() })
+            .then(res => { if (!res.ok) return res.text().then(t => { throw new Error(t); }); return res.json(); })
+            .then(list => {
+                const tbody = document.querySelector('#logTable tbody'); tbody.innerHTML = '';
+                if (!list || list.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999;">暂无日志</td></tr>'; return; }
+                let rows = '';
+                list.forEach(l => {
+                    rows += `<tr><td>${l.id}</td><td>${fmtTime(l.createTime)}</td><td>${escapeHtml(l.operatorName || '-')}</td>
+                        <td>${escapeHtml(l.operation || '-')}</td><td>${escapeHtml(l.target || '-')}</td><td>${escapeHtml(l.detail || '-')}</td></tr>`;
+                });
+                tbody.innerHTML = rows;
+            })
+            .catch(err => document.querySelector('#logTable tbody').innerHTML = `<tr><td colspan="6" style="color:red;text-align:center;">加载失败：${escapeHtml(err.message)}</td></tr>`);
+    }
+
+    toggleNewRoleInputs();
+    loadStats();
+</script>
+</body>
+</html>
